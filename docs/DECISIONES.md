@@ -18,5 +18,5 @@
 - PWA instalable + cola offline en IndexedDB (la API ya es idempotente).
 - Recuperación de contraseña por correo.
 - Vista calendario mensual y filtros por período en el frontend.
-- Verificar la migración 0001 contra Postgres/PostGIS real (no se pudo ejecutar en el entorno de desarrollo).
+- ~~Verificar la migración 0001 contra Postgres/PostGIS real~~ ✅ 01/12/2026 (+ CI en cada PR).
 - Edición de pluviómetro y "cambiar ubicación" desde la interfaz.

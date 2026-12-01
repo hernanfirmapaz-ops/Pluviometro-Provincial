@@ -1,0 +1,38 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env: {POSTGRES_USER: pluvio, POSTGRES_PASSWORD: pluvio, POSTGRES_DB: pluvio}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U pluvio" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://pluvio:pluvio@localhost:5432/pluvio
+      JWT_SECRET: ci-secret-solo-para-pruebas-automaticas-0123456789
+    defaults: {run: {working-directory: backend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements-dev.txt
+      - name: Tests de reglas y criterios de aceptación
+        run: pytest -q
+      - name: Migración contra PostgreSQL + PostGIS real
+        run: alembic upgrade head && alembic downgrade base && alembic upgrade head
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: frontend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: npm install
+      - run: npm run build
