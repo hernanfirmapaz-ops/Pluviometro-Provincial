@@ -1,0 +1,113 @@
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..domain.rain import in_san_luis_region
+from ..models import AuditLog, Establishment, Gauge, User
+from ..schemas import EstablishmentIn, EstablishmentOut, GaugeIn, GaugeOut, GaugePatch
+from ..security import current_user
+
+router = APIRouter(tags=["establecimientos y pluviómetros"])
+
+NOT_FOUND = "No encontrado."  # mismo mensaje para inexistente y ajeno (anti-IDOR)
+
+
+def owned_establishment(db: Session, user: User, est_id: uuid.UUID) -> Establishment:
+    e = db.get(Establishment, est_id)
+    if not e or e.owner_user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    return e
+
+
+def owned_gauge(db: Session, user: User, gauge_id: uuid.UUID) -> Gauge:
+    g = db.get(Gauge, gauge_id)
+    if not g or g.owner_user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    return g
+
+
+def _out(g: Gauge) -> GaugeOut:
+    o = GaugeOut.model_validate(g)
+    if not in_san_luis_region(g.lat, g.lon):
+        o.warnings.append("La ubicación está fuera de la región de trabajo (San Luis). Verificá el punto.")
+    return o
+
+
+@router.get("/establishments", response_model=list[EstablishmentOut])
+def list_establishments(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return db.scalars(select(Establishment).where(Establishment.owner_user_id == user.id)
+                      .order_by(Establishment.name)).all()
+
+
+@router.post("/establishments", response_model=EstablishmentOut, status_code=201)
+def create_establishment(body: EstablishmentIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    e = Establishment(owner_user_id=user.id, **body.model_dump())
+    db.add(e)
+    db.flush()
+    db.add(AuditLog(actor_user_id=user.id, action="CREATE", entity_type="establishment", entity_id=e.id,
+                    after_data=body.model_dump(mode="json")))
+    db.commit()
+    return e
+
+
+@router.get("/establishments/{est_id}", response_model=EstablishmentOut)
+def get_establishment(est_id: uuid.UUID, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return owned_establishment(db, user, est_id)
+
+
+@router.patch("/establishments/{est_id}", response_model=EstablishmentOut)
+def patch_establishment(est_id: uuid.UUID, body: EstablishmentIn, user: User = Depends(current_user),
+                        db: Session = Depends(get_db)):
+    e = owned_establishment(db, user, est_id)
+    before = {"name": e.name, "description": e.description}
+    e.name, e.description = body.name, body.description
+    db.add(AuditLog(actor_user_id=user.id, action="UPDATE", entity_type="establishment", entity_id=e.id,
+                    before_data=before, after_data=body.model_dump(mode="json")))
+    db.commit()
+    return e
+
+
+@router.get("/gauges", response_model=list[GaugeOut])
+def list_gauges(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    gs = db.scalars(select(Gauge).where(Gauge.owner_user_id == user.id).order_by(Gauge.name)).all()
+    return [_out(g) for g in gs]
+
+
+@router.post("/gauges", response_model=GaugeOut, status_code=201)
+def create_gauge(body: GaugeIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    owned_establishment(db, user, body.establishment_id)
+    g = Gauge(owner_user_id=user.id, **body.model_dump())
+    db.add(g)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ya existe un pluviómetro con ese código en el establecimiento.")
+    db.add(AuditLog(actor_user_id=user.id, action="CREATE", entity_type="gauge", entity_id=g.id,
+                    after_data=body.model_dump(mode="json")))
+    db.commit()
+    return _out(g)
+
+
+@router.get("/gauges/{gauge_id}", response_model=GaugeOut)
+def get_gauge(gauge_id: uuid.UUID, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return _out(owned_gauge(db, user, gauge_id))
+
+
+@router.patch("/gauges/{gauge_id}", response_model=GaugeOut)
+def patch_gauge(gauge_id: uuid.UUID, body: GaugePatch, user: User = Depends(current_user),
+                db: Session = Depends(get_db)):
+    g = owned_gauge(db, user, gauge_id)
+    changes = body.model_dump(exclude_unset=True)
+    before = {k: getattr(g, k) for k in changes}
+    for k, v in changes.items():
+        setattr(g, k, v)
+    db.add(AuditLog(actor_user_id=user.id, action="UPDATE", entity_type="gauge", entity_id=g.id,
+                    before_data={k: str(v) for k, v in before.items()},
+                    after_data={k: str(v) for k, v in changes.items()}))
+    db.commit()
+    return _out(g)

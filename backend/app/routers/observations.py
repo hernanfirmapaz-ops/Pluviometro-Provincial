@@ -1,0 +1,199 @@
+import csv
+import io
+import uuid
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import JSONResponse, StreamingResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..domain.rain import (MeasurementStatus, RainValueError, calendar, check_coherence, is_extreme,
+                           status_for, summarize)
+from ..models import Gauge, ObservationRevision, RainObservation, User
+from ..schemas import (CorrectionIn, DayOut, ObservationIn, ObservationOut, RejectIn, RevisionOut,
+                       SummaryOut)
+from ..security import current_user
+from .gauges import NOT_FOUND, owned_gauge
+
+router = APIRouter(tags=["mediciones y análisis"])
+
+
+def _payload(o: RainObservation) -> dict:
+    return {"observation_date": o.observation_date.isoformat(), "rainfall_mm": str(o.rainfall_mm),
+            "measurement_status": o.measurement_status, "validation_status": o.validation_status,
+            "comment": o.comment, "observed_at": o.observed_at.isoformat() if o.observed_at else None}
+
+
+def _revise(db: Session, o: RainObservation, user: User, prev: dict | None, reason: str) -> None:
+    n = len(db.scalars(select(ObservationRevision.id).where(ObservationRevision.observation_id == o.id)).all())
+    db.add(ObservationRevision(observation_id=o.id, revision_number=n + 1, previous_payload=prev,
+                               new_payload=_payload(o), reason=reason, changed_by_user_id=user.id))
+
+
+def owned_observation(db: Session, user: User, obs_id: uuid.UUID) -> RainObservation:
+    o = db.get(RainObservation, obs_id)
+    if not o:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    owned_gauge(db, user, o.gauge_id)
+    return o
+
+
+@router.post("/observations", response_model=ObservationOut, status_code=201,
+             responses={200: {"description": "Reintento idempotente: ya existía"},
+                        409: {"description": "Ya hay medición para ese pluviómetro y día"},
+                        422: {"description": "Valor extremo sin confirmar o incoherente"}})
+def create_observation(body: ObservationIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    owned_gauge(db, user, body.gauge_id)
+
+    # Idempotencia: el mismo client_operation_id devuelve la misma medición, sin duplicar.
+    if body.client_operation_id:
+        prev = db.scalar(select(RainObservation).where(
+            RainObservation.client_operation_id == body.client_operation_id))
+        if prev:
+            if prev.gauge_id != body.gauge_id:
+                raise HTTPException(status.HTTP_409_CONFLICT, "client_operation_id ya usado en otra operación.")
+            return JSONResponse(ObservationOut.model_validate(prev).model_dump(mode="json"), status_code=200)
+
+    st = body.measurement_status or status_for(body.rainfall_mm)
+    try:
+        check_coherence(st, body.rainfall_mm)
+    except RainValueError as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(e))
+    if is_extreme(body.rainfall_mm) and not body.confirm_extreme:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            {"code": "EXTREME_VALUE", "message":
+                             f"{body.rainfall_mm} mm es un valor muy alto. Confirmá que es correcto."})
+
+    existing = db.scalar(select(RainObservation).where(
+        RainObservation.gauge_id == body.gauge_id, RainObservation.observation_date == body.observation_date))
+    if existing:
+        raise HTTPException(status.HTTP_409_CONFLICT, {
+            "code": "DUPLICATE_DAY",
+            "message": "Ya hay una medición para ese pluviómetro y día. Usá 'Corregir' si querés cambiarla.",
+            "existing": ObservationOut.model_validate(existing).model_dump(mode="json")})
+
+    o = RainObservation(gauge_id=body.gauge_id, observation_date=body.observation_date,
+                        rainfall_mm=body.rainfall_mm, measurement_status=st.value, observed_at=body.observed_at,
+                        recorded_by_user_id=user.id, comment=body.comment,
+                        client_operation_id=body.client_operation_id,
+                        validation_status="PENDING_REVIEW" if st == MeasurementStatus.PENDING_REVIEW else "UNVALIDATED")
+    db.add(o)
+    db.flush()
+    _revise(db, o, user, None, "Alta")
+    db.commit()
+    return o
+
+
+@router.get("/observations/{obs_id}", response_model=ObservationOut)
+def get_observation(obs_id: uuid.UUID, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return owned_observation(db, user, obs_id)
+
+
+@router.post("/observations/{obs_id}/corrections", response_model=ObservationOut)
+def correct_observation(obs_id: uuid.UUID, body: CorrectionIn, user: User = Depends(current_user),
+                        db: Session = Depends(get_db)):
+    o = owned_observation(db, user, obs_id)
+    if is_extreme(body.rainfall_mm) and not body.confirm_extreme:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            {"code": "EXTREME_VALUE", "message": "Valor muy alto. Confirmá que es correcto."})
+    prev = _payload(o)
+    o.rainfall_mm = body.rainfall_mm
+    o.measurement_status = status_for(body.rainfall_mm).value
+    o.validation_status = "UNVALIDATED"
+    if body.comment is not None:
+        o.comment = body.comment
+    _revise(db, o, user, prev, body.reason)
+    db.commit()
+    return o
+
+
+@router.post("/observations/{obs_id}/reject", response_model=ObservationOut)
+def reject_observation(obs_id: uuid.UUID, body: RejectIn, user: User = Depends(current_user),
+                       db: Session = Depends(get_db)):
+    o = owned_observation(db, user, obs_id)
+    prev = _payload(o)
+    o.measurement_status = MeasurementStatus.REJECTED.value
+    o.validation_status = "REJECTED"
+    _revise(db, o, user, prev, body.reason)
+    db.commit()
+    return o
+
+
+@router.get("/observations/{obs_id}/revisions", response_model=list[RevisionOut])
+def list_revisions(obs_id: uuid.UUID, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    owned_observation(db, user, obs_id)
+    return db.scalars(select(ObservationRevision).where(ObservationRevision.observation_id == obs_id)
+                      .order_by(ObservationRevision.revision_number)).all()
+
+
+def _rows(db: Session, gauge_id: uuid.UUID, d1: date, d2: date) -> list[RainObservation]:
+    return db.scalars(select(RainObservation).where(
+        RainObservation.gauge_id == gauge_id, RainObservation.observation_date.between(d1, d2))
+        .order_by(RainObservation.observation_date)).all()
+
+
+def _check_range(d1: date, d2: date) -> None:
+    if d2 < d1:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "La fecha final es anterior a la inicial.")
+    if (d2 - d1).days > 3660:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Período máximo: 10 años por consulta.")
+
+
+@router.get("/gauges/{gauge_id}/observations", response_model=list[ObservationOut])
+def gauge_observations(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
+                       user: User = Depends(current_user), db: Session = Depends(get_db)):
+    owned_gauge(db, user, gauge_id)
+    _check_range(date_from, date_to)
+    return _rows(db, gauge_id, date_from, date_to)
+
+
+@router.get("/analytics/gauge/{gauge_id}/daily", response_model=list[DayOut])
+def gauge_daily(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
+                user: User = Depends(current_user), db: Session = Depends(get_db)):
+    owned_gauge(db, user, gauge_id)
+    _check_range(date_from, date_to)
+    rows = {o.observation_date: (MeasurementStatus(o.measurement_status), o.rainfall_mm)
+            for o in _rows(db, gauge_id, date_from, date_to)}
+    return [DayOut(date=d.day, status=d.status, rainfall_mm=d.mm) for d in calendar(date_from, date_to, rows)]
+
+
+@router.get("/analytics/gauge/{gauge_id}/summary", response_model=SummaryOut)
+def gauge_summary(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
+                  user: User = Depends(current_user), db: Session = Depends(get_db)):
+    owned_gauge(db, user, gauge_id)
+    _check_range(date_from, date_to)
+    rows = {o.observation_date: (MeasurementStatus(o.measurement_status), o.rainfall_mm)
+            for o in _rows(db, gauge_id, date_from, date_to)}
+    s = summarize(calendar(date_from, date_to, rows))
+    return SummaryOut(gauge_id=gauge_id, date_from=date_from, date_to=date_to, label=s.label, **s.__dict__)
+
+
+CSV_COLUMNS = ["observation_date", "rainfall_mm", "measurement_status", "pluviometer_id", "pluviometer_code",
+               "pluviometer_name", "establishment_name", "latitude", "longitude", "observed_at", "recorded_at",
+               "source_type", "validation_status", "comment"]
+
+
+@router.get("/exports/gauge/{gauge_id}.csv")
+def export_csv(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
+               user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """CSV UTF-8, separador coma, punto decimal, fechas ISO. Días sin dato quedan como MISSING con mm vacío."""
+    g: Gauge = owned_gauge(db, user, gauge_id)
+    _check_range(date_from, date_to)
+    by_day = {o.observation_date: o for o in _rows(db, gauge_id, date_from, date_to)}
+    buf = io.StringIO()
+    buf.write(f"# pluviometro={g.code}; periodo={date_from}/{date_to}; zona_horaria={g.timezone}; unidad=mm\n")
+    w = csv.writer(buf)
+    w.writerow(CSV_COLUMNS)
+    for d in calendar(date_from, date_to, {k: (MeasurementStatus(v.measurement_status), v.rainfall_mm)
+                                           for k, v in by_day.items()}):
+        o = by_day.get(d.day)
+        w.writerow([d.day.isoformat(), "" if o is None else f"{o.rainfall_mm:.2f}", d.status.value, g.id, g.code,
+                    g.name, g.establishment.name, g.lat, g.lon,
+                    o.observed_at.isoformat() if o and o.observed_at else "",
+                    o.recorded_at.isoformat() if o else "", o.source_type if o else "",
+                    o.validation_status if o else "", (o.comment or "") if o else ""])
+    name = f"lluvia_{g.code}_{date_from}_{date_to}.csv"
+    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="{name}"'})

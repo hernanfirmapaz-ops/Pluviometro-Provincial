@@ -1,2 +1,64 @@
-# Pluviometro-Provincial
-Pluviometro provincial de San Luis
+# Pluviómetro Provincial de San Luis
+
+> Proyecto independiente. La especificación original (`docs/SDD.md`) usa el nombre de trabajo "ROTARRETA"; el nombre oficial del producto es **Pluviómetro Provincial de San Luis**. La integración futura con RotaTerra/Drenaterra (SDD §17) se mantiene.
+
+Registro, historial y trazabilidad de lluvias medidas en pluviómetros. Lanzamiento: San Luis. Especificación completa: `docs/SDD.md`.
+
+**Estado: Fase 1 — primera entrega (SDD §22.1).** Sin interpolación, satélite ni alertas todavía (a propósito).
+
+## Qué incluye
+
+| Área | Implementado |
+|---|---|
+| Cuentas | Registro, login, refresh, `/me`. Contraseñas con scrypt; JWT de acceso (60 min) y refresh (30 días) |
+| Establecimientos y pluviómetros | Alta, consulta y edición, con auditoría. Ubicación por GPS, pin en mapa o manual (WGS84) |
+| Mediciones | Carga diaria, cero explícito (`RECORDED_ZERO`) y faltante (`MISSING`) nunca convertido a 0 |
+| Calidad | Coma o punto decimal; rechazo de negativos/NaN; valor >300 mm pide confirmación; duplicado por día → 409 con el registro existente |
+| Correcciones | Revisiones inmutables (valor anterior, nuevo, motivo, usuario, fecha). Rechazo conserva el dato y lo excluye de los totales |
+| Offline (base) | `client_operation_id` idempotente: un reintento no duplica |
+| Análisis | Calendario diario con estados, resumen con cobertura (`82 mm · 24/30 días con dato`) |
+| Exportación | CSV UTF-8, ISO, punto decimal, faltantes vacíos con estado `MISSING`, cabecera con período y zona horaria |
+| Seguridad | Cada consulta filtra por propietario; recurso ajeno = 404 (anti-IDOR) |
+| Frontend | React + TS + Vite, móvil primero: cargar lluvia, “No llovió (0 mm)”, KPIs 7/30 días, historial, alta de pluviómetro con mapa |
+
+## Desarrollo local
+
+```bash
+cp .env.example .env            # completar JWT_SECRET y contraseña de Postgres
+docker compose up -d --build    # Postgres+PostGIS y API en :8000 (aplica migraciones)
+cd frontend && npm install && npm run dev   # http://localhost:5173 (proxy /api → :8000)
+```
+
+Documentación interactiva de la API: http://localhost:8000/docs
+
+## Tests
+
+```bash
+cd backend && pip install -r requirements-dev.txt && pytest -q
+```
+
+30 tests: reglas de dominio (cero ≠ faltante, cobertura, no sumar entre estaciones, parseo) y criterios de aceptación SDD §19 #1–#9 y #11 por API. Corren sobre SQLite en memoria; todos los datos de prueba están marcados `DEMO`.
+
+## Estructura
+
+```
+backend/
+  app/domain/rain.py      reglas críticas (sin dependencias de framework)
+  app/models.py           esquema (SDD §11)
+  app/routers/            auth · gauges · observations/analytics/exports
+  alembic/versions/0001   esquema + PostGIS (geography generada, GiST, CHECKs, revisiones inmutables)
+  tests/
+frontend/src/
+  lib/api.ts · pages/Auth · Home (carga + historial) · NewGauge (mapa/GPS)
+```
+
+## API (prefijo `/api/v1`)
+
+`POST /auth/register|login|refresh|logout` · `GET /me` · `GET|POST /establishments` · `GET|PATCH /establishments/{id}` ·
+`GET|POST /gauges` · `GET|PATCH /gauges/{id}` · `GET /gauges/{id}/observations?from&to` · `POST /observations` ·
+`GET /observations/{id}` · `POST /observations/{id}/corrections|reject` · `GET /observations/{id}/revisions` ·
+`GET /analytics/gauge/{id}/daily|summary?from&to` · `GET /exports/gauge/{id}.csv?from&to`
+
+## Despliegue
+
+Imagen `backend/Dockerfile` (aplica `alembic upgrade head` al arrancar) + Postgres con PostGIS administrado. Frontend: `npm run build` → `frontend/dist` en cualquier hosting estático con HTTPS (requerido para GPS). Definir `CORS_ORIGINS` con el dominio del frontend.

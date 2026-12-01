@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pluvio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pluvio}
+      POSTGRES_DB: ${POSTGRES_DB:-pluvio}
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pluvio}"]
+      interval: 3s
+      retries: 20
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pluvio}:${POSTGRES_PASSWORD:-pluvio}@db:5432/${POSTGRES_DB:-pluvio}
+    ports: ["8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  pgdata:
