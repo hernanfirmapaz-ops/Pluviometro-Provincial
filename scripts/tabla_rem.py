@@ -67,7 +67,7 @@ L = [
     "la tabla) |",
     f"| 3 | **Valor imposible** | 1: Bajada Nueva 98.302,5 mm el 19/05/2014 (7 h registradas) | Se descarta (> 400 mm/día) |",
     f"| 4 | **Extremos sin respaldo**: días ≥100 mm con todas las vecinas (≤60 km) muy por debajo | {cls['aislado']} de "
-    f"{len(ext)} días ≥100 mm. Batavia (8, casi todos en nov-2015) y Justo Daract (6) concentran la mitad | Se guardan con "
+    f"{len(ext)} días ≥100 mm. Batavia (8, casi todos en nov-2015) y Justo Daract (5) suman 13 | Se guardan con "
     "la marca AISLADO (⚠) y no entran en la media anual |",
     "| 5 | Patrones de falla en el registro horario | Mismo incremento repetido varias horas (San Miguel 10/12/2009: 50,8 mm "
     "5 h seguidas; Villa Larca 03/01/2011: 51 mm 5 h; Zanjitas 27/09/2010: 118 mm 3 veces) y saltos de 197–234 mm en una "
