@@ -285,6 +285,9 @@ class RemStationOut(BaseModel):
     days_in_period: int
     last_data_date: date | None
     series_from: date | None
+    portal_series_from: date | None = None   # inicio de la serie en el portal de la ULP
+    mean_annual_mm: int | None = None        # media de los años completos (≥350 días) hasta 2025; None si hay valores imposibles
+    full_years: int | None = None
 
 
 class RemStationsOut(BaseModel):

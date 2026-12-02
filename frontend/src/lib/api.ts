@@ -174,7 +174,8 @@ export type RemRun = { started_at: string; date_from: string; date_to: string; s
   rows_new: number; rows_changed: number; rows_discarded: number; detail: { failed?: Record<string, string>; discarded?: unknown[] } | null };
 export type RemStation = { external_id: string; name: string; lat: number; lon: number; department_name: string | null;
   active: boolean; day_mm: string | null; period_mm: string | null; days_with_data: number; days_in_period: number;
-  last_data_date: string | null; series_from: string | null };
+  last_data_date: string | null; series_from: string | null; portal_series_from: string | null;
+  mean_annual_mm: number | null; full_years: number | null };
 export type RemStations = { provider: string; attribution: string; date_from: string; date_to: string;
   last_import_at: string | null; stations: RemStation[] };
 

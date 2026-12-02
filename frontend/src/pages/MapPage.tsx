@@ -246,7 +246,7 @@ export default function MapPage() {
               return (
                 <tr key={s.external_id} onClick={() => pickRem(s)} className={(v === null ? "missing " : "") + (selRem?.external_id === s.external_id ? "selrow" : "")}>
                   <td><button className="link rowlink" onClick={() => pickRem(s)}>{s.name}</button>
-                    <div className="mut">N.º {s.external_id} · {s.department_name ?? "—"}{cov}</div></td>
+                    <div className="mut">N.º {s.external_id} · {s.department_name ?? "—"}{cov}{s.mean_annual_mm ? ` · media ${s.mean_annual_mm} mm/año` : ""}</div></td>
                   <td className="n"><b>{v === null ? "—" : fmtMM(v)}</b></td>
                   <td>{s.last_data_date ? shortDate(s.last_data_date) : "sin datos cargados"}</td>
                 </tr>);
@@ -323,7 +323,8 @@ function FichaRem({ s, onClose }: { s: RemStation; onClose: () => void }) {
       <div className="mini">
         <div><b>{with30.length ? fmtMM(tot30) : "—"}</b><span>30 días · {with30.length}/30 con dato</span></div>
         <div><b>{s.last_data_date ? shortDate(s.last_data_date) : "—"}</b><span>último dato</span></div>
-        <div><b>{s.series_from ? s.series_from.slice(0, 4) : "—"}</b><span>serie cargada desde</span></div>
+        <div><b>{s.mean_annual_mm ?? "—"}</b><span>media anual (mm){s.full_years ? ` · ${s.full_years} años` : ""}</span></div>
+        <div><b>{s.portal_series_from ? s.portal_series_from.slice(0, 4) : "—"}</b><span>datos desde</span></div>
       </div>
       <div className="spark" aria-label="Lluvia diaria de los últimos 30 días">
         {days.map((d) => <i key={d.date} title={`${d.date}: ${d.status === "MISSING" ? "sin dato" : fmtMM(d.rainfall_mm) + " mm"}`}

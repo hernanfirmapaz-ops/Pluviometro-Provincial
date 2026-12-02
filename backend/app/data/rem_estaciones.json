@@ -7,7 +7,8 @@
   "permission": "Uso y redistribución autorizados por la ULP, informado por Hernán Firmapaz el 30/11/2026 (Complemento a RotaTerra, D-006)",
   "source_url": "https://clima.sanluis.gob.ar/InfoEstaciones.aspx",
   "catalog_date": "2026-11-29",
-  "copied_from": "hernanfirmapaz-ops/Complemento-a-RotaTerra data/rem_sanluis/rem_estaciones.json"
+  "copied_from": "hernanfirmapaz-ops/Complemento-a-RotaTerra data/rem_sanluis/rem_estaciones.json",
+  "verified": "02/12/2026: las 59 estaciones REM de vEstaciones (InfoEstaciones.aspx) coinciden en N.º, nombre y coordenadas (diferencias < 1 m por redondeo en 47 y 88)"
  },
  "stations": [
   {

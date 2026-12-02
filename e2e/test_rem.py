@@ -19,6 +19,7 @@ hoy = datetime.now(ZoneInfo("America/Argentina/San_Luis")).date()
 
 eng = sa.create_engine(os.environ["DATABASE_URL"])
 with eng.begin() as c:
+    c.execute(sa.text("delete from external_observations where observation_date < '2002-01-01'"))  # restos DEMO de corridas previas
     sid = c.execute(sa.text("select id from external_stations where provider='REM' and external_id='1'")).scalar_one()
     for n, mm in ((0, 7.4), (2, 21.6)):
         c.execute(sa.text("""insert into external_observations (id, station_id, observation_date, rainfall_mm, data_kind, source_version)
@@ -61,11 +62,11 @@ with sync_playwright() as p:
     pg.click("text=Crear cuenta y entrar"); pg.wait_for_selector("text=Agregar pluviómetro")
     subprocess.run([sys.executable, "-m", "app.cli", "make-admin", email], cwd=BACKEND, check=True, env=os.environ)
     pg.reload(); pg.click("header >> text=Admin"); pg.wait_for_selector("text=Red oficial REM (ULP)")
-    csv = '"Fecha","Precipitación","Temp Max"\r\n"03/01/2001 00:00:00","4.5","30"\r\n"03/02/2001 00:00:00","","29"\r\n'
+    csv = '"Fecha";"Precipitación";"Temp Max";"Temp Min";"Temp Med"\r\n03/01/2001 00:00:00;4.50;30.00;12.00;20.00\r\n04/01/2001 00:00:00;;;;\r\n'  # formato real del portal
     pg.fill("input[inputmode=numeric]", "3")
     pg.set_input_files("input[type=file]", files=[{"name": "rem3.csv", "mimeType": "text/csv", "buffer": csv.encode("cp1252")}])
-    pg.wait_for_selector("text=1 estaciones OK")
-    assert "1 días nuevos" in pg.locator("[role=status]").last.inner_text()
+    pg.wait_for_function("() => { const e = [...document.querySelectorAll('[role=status]')].pop(); return e && e.textContent.includes('estaciones OK'); }")
+    st = pg.locator("[role=status]").last.inner_text(); assert "1 días nuevos" in st, st
     pg.locator("text=Red oficial REM (ULP)").scroll_into_view_if_needed()
     pg.screenshot(path=f"{SHOTS}/rem-4-admin.png", full_page=False)
     assert not errors, errors

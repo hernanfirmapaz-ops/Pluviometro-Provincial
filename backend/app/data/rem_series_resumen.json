@@ -1,0 +1,713 @@
+{
+ "note": "Relevadas el 02/12/2026 desde el portal (ObtenerCsv, hasta el 01/12/2026), con el navegador de Hernán en San Luis. Solo resumen: la serie completa se carga con la importación.",
+ "stations": {
+  "1": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6914,
+   "missing_since_first": 73,
+   "full_years": 17,
+   "mean_full": 474,
+   "max": [
+    "2010-01-18",
+    84.7
+   ]
+  },
+  "2": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6973,
+   "missing_since_first": 14,
+   "full_years": 18,
+   "mean_full": 540,
+   "max": [
+    "2026-03-05",
+    124.9
+   ]
+  },
+  "3": {
+   "first": "2007-11-30",
+   "last": "2026-12-01",
+   "n": 6798,
+   "missing_since_first": 144,
+   "full_years": 15,
+   "mean_full": 6947,
+   "max": [
+    "2014-05-19",
+    98302.5
+   ]
+  },
+  "4": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6981,
+   "missing_since_first": 6,
+   "full_years": 18,
+   "mean_full": 476,
+   "max": [
+    "2009-12-27",
+    275.2
+   ]
+  },
+  "5": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6870,
+   "missing_since_first": 117,
+   "full_years": 17,
+   "mean_full": 585,
+   "max": [
+    "2015-11-16",
+    309
+   ]
+  },
+  "6": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6939,
+   "missing_since_first": 48,
+   "full_years": 17,
+   "mean_full": 372,
+   "max": [
+    "2024-02-29",
+    79.9
+   ]
+  },
+  "7": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6929,
+   "missing_since_first": 58,
+   "full_years": 17,
+   "mean_full": 604,
+   "max": [
+    "2011-03-12",
+    134.9
+   ]
+  },
+  "8": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6982,
+   "missing_since_first": 5,
+   "full_years": 18,
+   "mean_full": 551,
+   "max": [
+    "2023-03-22",
+    91.8
+   ]
+  },
+  "9": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6969,
+   "missing_since_first": 18,
+   "full_years": 18,
+   "mean_full": 289,
+   "max": [
+    "2017-12-01",
+    70
+   ]
+  },
+  "10": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6952,
+   "missing_since_first": 35,
+   "full_years": 17,
+   "mean_full": 800,
+   "max": [
+    "2024-03-01",
+    249.9
+   ]
+  },
+  "12": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6969,
+   "missing_since_first": 18,
+   "full_years": 18,
+   "mean_full": 461,
+   "max": [
+    "2025-02-25",
+    106.5
+   ]
+  },
+  "13": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6872,
+   "missing_since_first": 115,
+   "full_years": 16,
+   "mean_full": 670,
+   "max": [
+    "2009-02-05",
+    251.2
+   ]
+  },
+  "14": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6882,
+   "missing_since_first": 105,
+   "full_years": 16,
+   "mean_full": 561,
+   "max": [
+    "2024-01-10",
+    86.6
+   ]
+  },
+  "15": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6947,
+   "missing_since_first": 40,
+   "full_years": 18,
+   "mean_full": 350,
+   "max": [
+    "2024-10-25",
+    120.2
+   ]
+  },
+  "16": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6958,
+   "missing_since_first": 29,
+   "full_years": 18,
+   "mean_full": 626,
+   "max": [
+    "2008-03-21",
+    77.9
+   ]
+  },
+  "17": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6914,
+   "missing_since_first": 73,
+   "full_years": 17,
+   "mean_full": 624,
+   "max": [
+    "2010-04-14",
+    197.5
+   ]
+  },
+  "19": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6979,
+   "missing_since_first": 8,
+   "full_years": 18,
+   "mean_full": 622,
+   "max": [
+    "2024-11-27",
+    84
+   ]
+  },
+  "20": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6982,
+   "missing_since_first": 5,
+   "full_years": 18,
+   "mean_full": 602,
+   "max": [
+    "2021-01-28",
+    117.1
+   ]
+  },
+  "21": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6967,
+   "missing_since_first": 20,
+   "full_years": 18,
+   "mean_full": 566,
+   "max": [
+    "2024-12-18",
+    83.4
+   ]
+  },
+  "22": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6890,
+   "missing_since_first": 97,
+   "full_years": 17,
+   "mean_full": 231,
+   "max": [
+    "2021-01-02",
+    58.9
+   ]
+  },
+  "23": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6937,
+   "missing_since_first": 50,
+   "full_years": 17,
+   "mean_full": 510,
+   "max": [
+    "2026-03-05",
+    96.3
+   ]
+  },
+  "26": {
+   "first": "2008-02-29",
+   "last": "2026-12-01",
+   "n": 6168,
+   "missing_since_first": 683,
+   "full_years": 10,
+   "mean_full": 496,
+   "max": [
+    "2019-03-31",
+    114.6
+   ]
+  },
+  "27": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6919,
+   "missing_since_first": 68,
+   "full_years": 16,
+   "mean_full": 720,
+   "max": [
+    "2023-03-22",
+    264.2
+   ]
+  },
+  "28": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6934,
+   "missing_since_first": 53,
+   "full_years": 18,
+   "mean_full": 591,
+   "max": [
+    "2009-11-29",
+    91.9
+   ]
+  },
+  "29": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6924,
+   "missing_since_first": 63,
+   "full_years": 16,
+   "mean_full": 534,
+   "max": [
+    "2009-12-23",
+    99
+   ]
+  },
+  "30": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6927,
+   "missing_since_first": 60,
+   "full_years": 17,
+   "mean_full": 607,
+   "max": [
+    "2017-03-29",
+    177.1
+   ]
+  },
+  "31": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6857,
+   "missing_since_first": 130,
+   "full_years": 16,
+   "mean_full": 598,
+   "max": [
+    "2025-03-03",
+    94.5
+   ]
+  },
+  "32": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6881,
+   "missing_since_first": 106,
+   "full_years": 15,
+   "mean_full": 577,
+   "max": [
+    "2015-03-01",
+    130.4
+   ]
+  },
+  "34": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6939,
+   "missing_since_first": 48,
+   "full_years": 18,
+   "mean_full": 618,
+   "max": [
+    "2020-01-12",
+    96.7
+   ]
+  },
+  "35": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6981,
+   "missing_since_first": 6,
+   "full_years": 18,
+   "mean_full": 614,
+   "max": [
+    "2011-01-25",
+    191.5
+   ]
+  },
+  "36": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6901,
+   "missing_since_first": 86,
+   "full_years": 16,
+   "mean_full": 507,
+   "max": [
+    "2009-12-10",
+    273.8
+   ]
+  },
+  "37": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6940,
+   "missing_since_first": 47,
+   "full_years": 17,
+   "mean_full": 558,
+   "max": [
+    "2025-03-04",
+    119.2
+   ]
+  },
+  "38": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6957,
+   "missing_since_first": 30,
+   "full_years": 18,
+   "mean_full": 597,
+   "max": [
+    "2012-04-22",
+    143
+   ]
+  },
+  "39": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6925,
+   "missing_since_first": 62,
+   "full_years": 17,
+   "mean_full": 610,
+   "max": [
+    "2025-03-04",
+    192.9
+   ]
+  },
+  "40": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6975,
+   "missing_since_first": 12,
+   "full_years": 18,
+   "mean_full": 381,
+   "max": [
+    "2011-11-13",
+    90.3
+   ]
+  },
+  "41": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6923,
+   "missing_since_first": 64,
+   "full_years": 17,
+   "mean_full": 645,
+   "max": [
+    "2011-01-03",
+    264.7
+   ]
+  },
+  "42": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6965,
+   "missing_since_first": 22,
+   "full_years": 18,
+   "mean_full": 598,
+   "max": [
+    "2008-03-29",
+    85.6
+   ]
+  },
+  "43": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6971,
+   "missing_since_first": 16,
+   "full_years": 18,
+   "mean_full": 462,
+   "max": [
+    "2010-09-27",
+    377.6
+   ]
+  },
+  "44": {
+   "first": "2007-11-30",
+   "last": "2026-12-01",
+   "n": 6347,
+   "missing_since_first": 595,
+   "full_years": 12,
+   "mean_full": 476,
+   "max": [
+    "2017-03-29",
+    162.3
+   ]
+  },
+  "45": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6943,
+   "missing_since_first": 44,
+   "full_years": 18,
+   "mean_full": 734,
+   "max": [
+    "2009-12-23",
+    116.5
+   ]
+  },
+  "46": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6493,
+   "missing_since_first": 494,
+   "full_years": 14,
+   "mean_full": 576,
+   "max": [
+    "2014-02-04",
+    103.6
+   ]
+  },
+  "47": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6324,
+   "missing_since_first": 663,
+   "full_years": 13,
+   "mean_full": 801,
+   "max": [
+    "2020-03-25",
+    147
+   ]
+  },
+  "48": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6408,
+   "missing_since_first": 579,
+   "full_years": 12,
+   "mean_full": 889,
+   "max": [
+    "2023-03-22",
+    267.2
+   ]
+  },
+  "49": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6486,
+   "missing_since_first": 501,
+   "full_years": 13,
+   "mean_full": 658,
+   "max": [
+    "2022-01-22",
+    117.9
+   ]
+  },
+  "50": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6611,
+   "missing_since_first": 376,
+   "full_years": 14,
+   "mean_full": 334,
+   "max": [
+    "2021-01-02",
+    85.3
+   ]
+  },
+  "51": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6342,
+   "missing_since_first": 645,
+   "full_years": 13,
+   "mean_full": 751,
+   "max": [
+    "2021-01-28",
+    84.5
+   ]
+  },
+  "52": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6480,
+   "missing_since_first": 507,
+   "full_years": 14,
+   "mean_full": 566,
+   "max": [
+    "2026-03-05",
+    106.9
+   ]
+  },
+  "53": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6228,
+   "missing_since_first": 759,
+   "full_years": 10,
+   "mean_full": 626,
+   "max": [
+    "2023-01-27",
+    178.4
+   ]
+  },
+  "54": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6553,
+   "missing_since_first": 434,
+   "full_years": 12,
+   "mean_full": 489,
+   "max": [
+    "2019-04-15",
+    104
+   ]
+  },
+  "55": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6221,
+   "missing_since_first": 766,
+   "full_years": 11,
+   "mean_full": 721,
+   "max": [
+    "2020-03-25",
+    91.3
+   ]
+  },
+  "56": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 6353,
+   "missing_since_first": 634,
+   "full_years": 12,
+   "mean_full": 672,
+   "max": [
+    "2015-02-03",
+    100.8
+   ]
+  },
+  "58": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 5806,
+   "missing_since_first": 1181,
+   "full_years": 10,
+   "mean_full": 619,
+   "max": [
+    "2026-11-25",
+    70.3
+   ]
+  },
+  "59": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 5892,
+   "missing_since_first": 1095,
+   "full_years": 10,
+   "mean_full": 688,
+   "max": [
+    "2024-02-12",
+    139.2
+   ]
+  },
+  "60": {
+   "first": "2007-10-16",
+   "last": "2026-12-01",
+   "n": 5750,
+   "missing_since_first": 1237,
+   "full_years": 9,
+   "mean_full": 603,
+   "max": [
+    "2022-01-22",
+    78.3
+   ]
+  },
+  "85": {
+   "first": "2019-03-18",
+   "last": "2026-12-01",
+   "n": 2812,
+   "missing_since_first": 4,
+   "full_years": 6,
+   "mean_full": 500,
+   "max": [
+    "2025-02-25",
+    136.1
+   ]
+  },
+  "86": {
+   "first": "2018-11-29",
+   "last": "2026-12-01",
+   "n": 2772,
+   "missing_since_first": 153,
+   "full_years": 6,
+   "mean_full": 386,
+   "max": [
+    "2026-04-08",
+    101.6
+   ]
+  },
+  "87": {
+   "first": "2019-12-10",
+   "last": "2026-12-01",
+   "n": 2548,
+   "missing_since_first": 1,
+   "full_years": 6,
+   "mean_full": 748,
+   "max": [
+    "2021-12-08",
+    120.1
+   ]
+  },
+  "88": {
+   "first": "2021-04-22",
+   "last": "2026-12-01",
+   "n": 2049,
+   "missing_since_first": 1,
+   "full_years": 4,
+   "mean_full": 559,
+   "max": [
+    "2022-01-22",
+    103
+   ]
+  },
+  "89": {
+   "first": "2025-09-02",
+   "last": "2026-11-30",
+   "n": 232,
+   "missing_since_first": 224,
+   "full_years": 0,
+   "mean_full": null,
+   "max": [
+    "2026-03-05",
+    86.6
+   ]
+  }
+ }
+}

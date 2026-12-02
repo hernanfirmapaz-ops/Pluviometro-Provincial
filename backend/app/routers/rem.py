@@ -22,6 +22,14 @@ from .public import today_local
 
 router = APIRouter(tags=["red oficial REM"])
 ATTR = rem.catalog()["metadata"]["attribution"]
+SERIES = rem.series_summary()
+
+
+def _clim(ext: str) -> dict:
+    r = SERIES.get(ext) or {}
+    ok = r.get("max") and r["max"][1] <= float(rem.MAX_PLAUSIBLE_DAILY_MM)
+    return {"portal_series_from": r.get("first"), "mean_annual_mm": r.get("mean_full") if ok else None,
+            "full_years": r.get("full_years")}
 
 
 def _rows(db: Session, ids, d1: date, d2: date):
@@ -58,7 +66,7 @@ def rem_stations(on: date | None = Query(default=None, description="Último día
                     "day_mm": day[1] if day else None,
                     "period_mm": summ.total_observed_mm if summ.days_with_data else None,
                     "days_with_data": summ.days_with_data, "days_in_period": summ.days_in_period,
-                    "last_data_date": last, "series_from": first})
+                    "last_data_date": last, "series_from": first, **_clim(s.external_id)})
     return {"provider": "REM", "attribution": ATTR, "date_from": d1, "date_to": d2,
             "last_import_at": last_run.started_at if last_run else None, "stations": out}
 
@@ -94,9 +102,9 @@ def _authorized(token: str | None, db: Session, authorization: str | None) -> No
 @router.post("/admin/rem/import")
 def rem_import(days: int = Query(default=10, ge=1, le=120), db: Session = Depends(get_db),
                x_import_token: str | None = Header(default=None), authorization: str | None = Header(default=None)):
-    """Trae los últimos `days` días de las 59 estaciones (corrige días ya cargados si la ULP los modificó)."""
+    """Trae los últimos `days` días cerrados (hasta ayer) de las 59 estaciones; corrige días que la ULP modificó."""
     _authorized(x_import_token, db, authorization)
-    d2 = today_local(); d1 = d2 - timedelta(days=days - 1)
+    d2 = today_local() - timedelta(days=1); d1 = d2 - timedelta(days=days - 1)
     return _run_out(import_rem(db, d1, d2))
 
 

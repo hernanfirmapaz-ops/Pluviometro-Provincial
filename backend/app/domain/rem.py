@@ -1,14 +1,14 @@
 """REM San Luis (Universidad de La Punta): catálogo de estaciones, lectura del CSV oficial e importación.
 
-Formato del CSV de clima.sanluis.gob.ar/ObtenerCsv.aspx (Windows-1252): columnas "Fecha" (MM/DD/AAAA hh:mm:ss),
-"Precipitación", temperaturas. Un valor vacío, "-" o "s/d" = sin dato (nunca 0). Parser adaptado del conector de
-Complemento a RotaTerra (geoprocessing/rainfall/rem_sanluis.py), del mismo autor.
+Formato REAL del CSV de clima.sanluis.gob.ar/ObtenerCsv.aspx, verificado el 02/12/2026 desde un navegador en San Luis:
+Windows-1252, separador ';', cabecera "Fecha";"Precipitación";"Temp Max";"Temp Min";"Temp Med", fecha DD/MM/AAAA hh:mm:ss
+(día primero), decimal con punto. Un valor vacío = sin dato (nunca 0). La fila del día en curso viene parcial: no se usa.
+(El conector del Complemento asumía ',' y MM/DD: ver docs/REM.md.)
 """
 from __future__ import annotations
 
 import csv
 import gzip
-import io
 import json
 import math
 from concurrent.futures import ThreadPoolExecutor
@@ -46,10 +46,11 @@ def catalog() -> dict:
 
 
 def _date(s: str) -> date | None:
+    """DD/MM/AAAA[ hh:mm:ss] (formato del portal) o AAAA-MM-DD (copias normalizadas)."""
     s = s.strip().strip('"').split(" ")[0]
     try:
         if "/" in s:
-            m, d, y = (int(x) for x in s.split("/"))
+            d, m, y = (int(x) for x in s.split("/"))
             return date(y, m, d)
         y, m, d = (int(x) for x in s.split("-"))
         return date(y, m, d)
@@ -73,7 +74,11 @@ def _mm(s: str) -> Decimal | None:
 def parse_csv(content: bytes | str) -> list[tuple[date, Decimal | None]]:
     """Devuelve (fecha, mm | None) por fila, ordenado. None = sin dato ese día."""
     text = content.decode("cp1252", errors="replace") if isinstance(content, bytes) else content
-    rows = [r for r in csv.reader(io.StringIO(text)) if r and not r[0].startswith("#")]
+    lines = [ln for ln in text.splitlines() if ln.strip() and not ln.startswith("#")]
+    if not lines:
+        return []
+    delim = ";" if lines[0].count(";") >= lines[0].count(",") else ","
+    rows = list(csv.reader(lines, delimiter=delim))
     if not rows:
         return []
     head = [h.strip().strip('"').lower() for h in rows[0]]
@@ -89,6 +94,12 @@ def parse_csv(content: bytes | str) -> list[tuple[date, Decimal | None]]:
         if d:
             out[d] = _mm(r[i_p])
     return sorted(out.items())
+
+
+def series_summary() -> dict:
+    """Resumen de la serie de cada estación en el portal (relevado 02/12/2026): inicio, media anual, máximo."""
+    p = DATA / "rem_series_resumen.json"
+    return json.loads(p.read_text(encoding="utf-8"))["stations"] if p.exists() else {}
 
 
 def history_42() -> list[tuple[date, Decimal | None]]:
