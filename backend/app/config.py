@@ -10,8 +10,29 @@ class Settings(BaseSettings):
     jwt_refresh_days: int = 30
     cors_origins: str = "http://localhost:5173"
     default_timezone: str = "America/Argentina/San_Luis"
+    # Correos que reciben el rol administrador al registrarse o iniciar sesión (separados por coma).
+    admin_emails: str = ""
+
+    @property
+    def admin_email_set(self) -> set[str]:
+        return {e.strip().lower() for e in self.admin_emails.split(",") if e.strip()}
+
+    @property
+    def cors_list(self) -> list[str]:
+        # Acepta "dominio" o "https://dominio" (Render entrega el host sin esquema).
+        out = []
+        for o in self.cors_origins.split(","):
+            o = o.strip().rstrip("/")
+            if o:
+                out.append(o if o.startswith("http") else "https://" + o)
+        return out
 
 
 settings = Settings()
 if len(settings.jwt_secret) < 32 or settings.jwt_secret.startswith("CAMBIAR"):
     raise RuntimeError("JWT_SECRET falta o es débil (mín. 32 caracteres). Configuralo en .env.")
+
+# Los proveedores (Neon, Render) entregan "postgres://" o "postgresql://": usar el driver psycopg 3.
+for _p in ("postgres://", "postgresql://"):
+    if settings.database_url.startswith(_p):
+        settings.database_url = "postgresql+psycopg://" + settings.database_url[len(_p):]

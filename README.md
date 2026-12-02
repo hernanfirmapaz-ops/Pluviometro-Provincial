@@ -77,4 +77,4 @@ Administrador: `GET /admin/stats` · `GET /admin/observations.csv?from&to`
 
 ## Despliegue
 
-Imagen `backend/Dockerfile` (aplica `alembic upgrade head` al arrancar) + Postgres con PostGIS administrado. Frontend: `npm run build` → `frontend/dist` en cualquier hosting estático con HTTPS (requerido para GPS). Definir `CORS_ORIGINS` con el dominio del frontend.
+Guía paso a paso (Neon + Render, USD 0): `docs/DESPLIEGUE.md`. Configuración en `render.yaml`.

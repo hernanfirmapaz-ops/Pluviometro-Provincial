@@ -25,6 +25,8 @@
 | D20 | En el mapa solo se muestra **el establecimiento** y el nombre del pluviómetro; nunca nombre ni correo de la persona | Decisión de Hernán | — |
 | D21 | Rol **administrador** (`users.is_admin`), asignado por consola (`python -m app.cli make-admin correo`), con descarga de toda la red y coordenadas exactas. Sin rol, `/admin/*` responde 404 | Hernán usa los datos como fuente; nadie puede auto-asignarse el rol | Fase 3 (roles de organización) |
 | D22 | Resumen de red = mediana, promedio, mín. y máx. de los acumulados de cada pluviómetro con dato; nunca suma | SDD §5.5 y §6.5 | — |
+| D23 | Producción: base en **Neon** (PostGIS, gratis sin vencimiento) + API y web en **Render** vía `render.yaml` | Render Postgres gratis vence a los 30 días; Neon no. Costo inicial USD 0 | Al superar 1 GB o necesitar API siempre activa (Render Starter USD 7/mes) |
+| D24 | Administradores por variable `ADMIN_EMAILS` (además del CLI) | El plan gratuito de Render no da consola; el rol lo controla quien administra el servidor | — |
 
 ## Pendiente de Fase 2
 - Límites de departamentos (Georef/IGN) y resumen por departamento.

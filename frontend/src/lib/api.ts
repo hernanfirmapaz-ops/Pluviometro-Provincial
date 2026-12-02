@@ -1,7 +1,9 @@
 // Cliente de la API. Tokens en localStorage para que la app instalada siga logueada en el campo
 // (nunca se guarda la contraseña; "Salir" borra tokens y caché). Ver docs/DECISIONES.md D10.
 import { idbStore, Pending, Queue, SendResult } from "./queue";
-const BASE = import.meta.env.VITE_API_URL ?? "/api/v1";
+// En producción la API vive en otro dominio: VITE_API_URL completa o VITE_API_HOST (host que entrega Render).
+const BASE = import.meta.env.VITE_API_URL
+  ?? (import.meta.env.VITE_API_HOST ? `https://${import.meta.env.VITE_API_HOST}/api/v1` : "/api/v1");
 
 export type Gauge = { id: string; establishment_id: string; establishment_name: string; code: string; name: string;
   lat: number; lon: number; location_source: string; location_accuracy_m: number | null; status: string; visibility: string;

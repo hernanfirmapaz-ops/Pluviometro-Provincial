@@ -123,3 +123,19 @@ def test_admin_descarga_todo_con_coordenadas_exactas(client):
     assert "-33.51234" in lines[2] and "7.50" in lines[2] and "Juan Pérez DEMO" in lines[2] and "PRIVATE" in lines[2]
     st = client.get(f"{API}/admin/stats", headers=ha).json()
     assert st["users"] == 2 and st["gauges"] == 1 and st["gauges_public"] == 0 and st["observations"] == 1
+
+
+def test_admin_por_variable_de_entorno(client, monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "admin_emails", "Hernan@Ejemplo.com.ar, otro@x.com")
+    h = register(client, "hernan@ejemplo.com.ar", "Hernán DEMO")
+    assert client.get(f"{API}/me", headers=h).json()["is_admin"] is True
+    h2 = register(client, "comun@ejemplo.com.ar", "Común DEMO")
+    assert client.get(f"{API}/me", headers=h2).json()["is_admin"] is False
+    assert client.get(f"{API}/admin/stats", headers=h).status_code == 200
+
+
+def test_cors_y_url_de_base():
+    from app.config import Settings
+    s = Settings(cors_origins="pluvio-web.onrender.com, https://otro.ar/", jwt_secret="x" * 40)
+    assert s.cors_list == ["https://pluvio-web.onrender.com", "https://otro.ar"]
