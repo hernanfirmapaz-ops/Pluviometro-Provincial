@@ -58,3 +58,15 @@ def test_entre_estaciones_no_se_suma():
     r = summarize_stations([Decimal(10), Decimal(20), Decimal(60)])
     assert r == {"n_stations": 3, "mean": 30.0, "median": 20.0, "min": 10.0, "max": 60.0}
     assert "sum" not in r and "total" not in r
+
+
+def test_database_url_pegada_desde_neon():
+    from app.config import clean_database_url
+    u = "postgresql://u:p@ep-x.sa-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+    assert clean_database_url(u) == u
+    assert clean_database_url(f"  psql '{u}'\n") == u
+    assert clean_database_url(f'"{u}"') == u
+    import pytest
+    with pytest.raises(RuntimeError) as e:
+        clean_database_url("ep-x.neon.tech/neondb")
+    assert "u:p" not in str(e.value)
