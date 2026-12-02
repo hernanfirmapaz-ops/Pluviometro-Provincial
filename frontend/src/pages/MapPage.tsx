@@ -9,6 +9,7 @@ import {
   Territory, todayAR,
 } from "../lib/api";
 import { shortDate } from "../lib/period";
+import { dayLabel, dayText, instrumentLabel } from "../lib/reading";
 
 type Metric = "day" | "d7" | "d30";
 type Mode = "pluvios" | "deptos" | "rem";
@@ -21,6 +22,21 @@ const BREAKS: Record<Metric, number[]> = { day: [0.1, 5, 15, 30, 60], d7: [0.1, 
 const FILL = ["#eef3f8", "#d6e6f7", "#a9cbef", "#5f9de0", "#2a6cc0", "#0f3f86"];
 const SL_BOUNDS: L.LatLngBoundsExpression = [[-35.95, -67.45], [-31.85, -64.85]];
 
+/** Texto del aporte: mm (con "≥" si rebalsó, "inap." si llovió <1 mm) o reporte sin medición. Clase extra para el marcador. */
+export function aporte(g: PublicGauge, m: Metric): { text: string; extra: string } {
+  const v = valueOf(g, m);
+  if (m === "day") {
+    if (g.day_status === "REPORTED_RAIN") return { text: "llovió", extra: " rep" };
+    if (g.day_status === "REPORTED_DRY") return { text: "no", extra: " rep no" };
+    if (g.day_qualifier === "TRACE") return { text: "inap.", extra: "" };
+    if (v !== null && g.day_qualifier === "OVERFLOW") return { text: "≥" + fmtMM(v), extra: "" };
+  } else {
+    const p = g[m];
+    if (v === null && (p.days_reported_rain ?? 0) > 0) return { text: `${p.days_reported_rain} d`, extra: " rep" };
+    if (v !== null && p.at_least) return { text: "≥" + fmtMM(v), extra: "" };
+  }
+  return { text: v === null ? "s/d" : fmtMM(v), extra: "" };
+}
 export function valueOf(g: PublicGauge, m: Metric): number | null {
   if (m === "day") return g.day_status === "MISSING" || g.day_mm === null ? null : Number(g.day_mm);
   const p = g[m]; return p.total_mm === null ? null : Number(p.total_mm);
@@ -148,9 +164,9 @@ export default function MapPage() {
     if (mode !== "pluvios") { map.current.removeLayer(mc); return; }
     if (!map.current.hasLayer(mc)) mc.addTo(map.current);
     mc.addLayers(list.map((g) => {
-      const v = valueOf(g, metric); const c = klass(v, metric);
+      const v = valueOf(g, metric); const c = klass(v, metric); const a = aporte(g, metric);
       const icon = L.divIcon({ className: "", iconSize: [46, 26], iconAnchor: [23, 13],
-        html: `<div class="mk r${c}${sel?.id === g.id ? " sel" : ""}">${v === null ? "s/d" : fmtMM(v)}</div>` });
+        html: `<div class="mk r${c}${a.extra}${sel?.id === g.id ? " sel" : ""}">${a.text}</div>` });
       return L.marker([g.lat, g.lon], { icon, title: `${g.establishment_name} · ${g.name}`, keyboard: true }).on("click", () => setSel(g));
     }));
   }, [list, metric, sel?.id, mode]);
@@ -178,7 +194,7 @@ export default function MapPage() {
       <h1>Mapa de lluvias</h1>
       <p className="mut">{mode === "rem"
         ? "Estaciones oficiales de la Red de Estaciones Meteorológicas (REM) de San Luis, ubicación exacta."
-        : "Aportes de productores de San Luis. Mediciones de pluviómetros, ubicación aproximada (±2 km)."}</p>
+        : "Aportes de productores de San Luis: mediciones (pluviómetro, lata o balde) y avisos de lluvia sin medir. Ubicación aproximada (±2 km)."}</p>
       <div className="row between">
         <div className="chips" role="group" aria-label="Período del mapa">
           {METRICS.map((m) => <button key={m.id} className={"chip" + (metric === m.id ? " on" : "")} aria-pressed={metric === m.id}
@@ -275,11 +291,12 @@ export default function MapPage() {
                 <tr key={g.id} onClick={() => pick(g)} className={(v === null ? "missing " : "") + (sel?.id === g.id ? "selrow" : "")}>
                   <td><button className="link rowlink" onClick={() => pick(g)}>{g.establishment_name}</button>
                     <div className="mut">{g.name}{g.department_name ? ` · ${g.department_name}` : ""}{cov}</div></td>
-                  <td className="n"><b>{v === null ? "—" : fmtMM(v)}</b></td>
+                  <td className="n"><b>{(() => { const a = aporte(g, metric); return a.text === "s/d" ? "—" : a.text; })()}</b></td>
                   <td>{g.last_observation_date ? `${shortDate(g.last_observation_date)} · ${fmtMM(g.last_rainfall_mm)} mm` : "sin lecturas"}</td>
                 </tr>);
             })}</tbody></table>)}
-        <p className="mut">"—" = sin medición en el período: no significa que no llovió.</p>
+        <p className="mut">"—" = sin medición en el período: no significa que no llovió. "llovió" / "3 d" = aviso de lluvia sin
+          medir (no suma mm). "≥" = el recipiente rebalsó. "inap." = llovió menos de 1 mm.</p>
       </>}
     </main>
   );
@@ -293,16 +310,17 @@ function Ficha({ g, onClose }: { g: PublicGauge; onClose: () => void }) {
   return (
     <section className="card ficha" aria-label={`Ficha de ${g.establishment_name}`}>
       <div className="row between"><div><h2>{g.establishment_name}</h2>
-        <p className="mut">{g.name}{g.department_name ? ` · Depto. ${g.department_name}` : ""} · ubicación aproximada</p></div>
+        <p className="mut">{g.name}{g.department_name ? ` · Depto. ${g.department_name}` : ""} · {instrumentLabel(g.instrument)} · ubicación aproximada</p></div>
         <button className="sec" onClick={onClose} aria-label="Cerrar ficha">✕</button></div>
       <div className="mini">
-        <div><b>{g.day_status === "MISSING" ? "—" : fmtMM(g.day_mm)}</b><span>hoy (mm)</span></div>
+        <div><b>{(() => { const a = aporte(g, "day"); return a.text === "s/d" ? "—" : a.text; })()}</b><span>hoy{g.instrument === "NONE" ? "" : " (mm)"}</span></div>
         <div><b>{g.d7.total_mm === null ? "—" : fmtMM(g.d7.total_mm)}</b><span>7 días · {g.d7.days_with_data}/7 con dato</span></div>
         <div><b>{g.d30.total_mm === null ? "—" : fmtMM(g.d30.total_mm)}</b><span>30 días · {g.d30.days_with_data}/30 con dato</span></div>
       </div>
       <div className="spark" aria-label="Lluvia diaria de los últimos 30 días">
-        {days.map((d) => <i key={d.date} title={`${d.date}: ${d.status === "MISSING" ? "sin medición" : fmtMM(d.rainfall_mm) + " mm"}`}
-          className={d.status === "MISSING" ? "m" : ""} style={{ height: d.status === "MISSING" ? "100%" : `${Math.max(2, (Number(d.rainfall_mm) / max) * 100)}%` }} />)}
+        {days.map((d) => <i key={d.date} title={`${d.date}: ${dayLabel(d)}${d.rainfall_mm !== null ? " · " + dayText(d) + " mm" : ""}`}
+          className={d.status === "MISSING" ? "m" : d.status.startsWith("REPORTED") ? "rp" : ""}
+          style={{ height: d.status === "MISSING" ? "100%" : d.status === "REPORTED_RAIN" ? "30%" : d.status === "REPORTED_DRY" ? "2px" : `${Math.max(2, (Number(d.rainfall_mm) / max) * 100)}%` }} />)}
       </div>
       <p className="mut">Últimos 30 días · barras rayadas = sin medición</p>
     </section>

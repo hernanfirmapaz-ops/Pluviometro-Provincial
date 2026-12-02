@@ -8,12 +8,12 @@ const BASE = import.meta.env.VITE_API_URL
 
 export type Gauge = { id: string; establishment_id: string; establishment_name: string; code: string; name: string;
   lat: number; lon: number; location_source: string; location_accuracy_m: number | null; status: string; visibility: string;
-  notes: string | null; warnings: string[] };
+  notes: string | null; warnings: string[]; instrument: "RAIN_GAUGE" | "CAN" | "CONTAINER" | "NONE"; orifice_diameter_cm: string | null };
 export type Month = { month: string; days_in_period: number; days_with_data: number; days_missing: number;
   days_with_rain: number; total_observed_mm: string; max_daily_mm: string | null; coverage_pct: number; complete: boolean };
 export type Establishment = { id: string; name: string };
-export type DayStatus = "RECORDED_RAIN" | "RECORDED_ZERO" | "MISSING" | "PENDING_REVIEW" | "REJECTED";
-export type Day = { date: string; status: DayStatus; rainfall_mm: string | null };
+export type DayStatus = "RECORDED_RAIN" | "RECORDED_ZERO" | "MISSING" | "PENDING_REVIEW" | "REJECTED" | "REPORTED_RAIN" | "REPORTED_DRY";
+export type Day = { date: string; status: DayStatus; rainfall_mm: string | null; qualifier?: string | null };
 export type Summary = { days_in_period: number; days_with_data: number; days_missing: number; days_with_rain: number;
   days_zero: number; total_observed_mm: string; max_daily_mm: string | null; mean_per_observed_day_mm: string | null; coverage_pct: number; label: string };
 export type Observation = { id: string; observation_date: string; rainfall_mm: string; measurement_status: string };
@@ -127,7 +127,8 @@ async function sendObservation(p: Pending): Promise<SendResult> {
   try {
     const obs = await api.createObservation({ gauge_id: p.gauge_id, observation_date: p.observation_date,
       rainfall_mm: p.rainfall_mm, comment: p.comment, client_operation_id: p.client_operation_id,
-      confirm_extreme: p.confirm_extreme });
+      confirm_extreme: p.confirm_extreme, ...(p.measurement_status ? { measurement_status: p.measurement_status } : {}),
+      ...(p.reading_qualifier ? { reading_qualifier: p.reading_qualifier } : {}) });
     return { kind: "ok", obs };
   } catch (e) {
     if (isNetworkError(e)) return { kind: "network" };
@@ -159,10 +160,11 @@ export const lastGauge = {
   set: (id: string) => { try { localStorage.setItem("pl_last_gauge", id); } catch {} },
 };
 
-export type PeriodAgg = { total_mm: string | null; days_with_data: number; days_in_period: number };
+export type PeriodAgg = { total_mm: string | null; days_with_data: number; days_in_period: number;
+  at_least?: boolean; days_reported_rain?: number };
 export type PublicGauge = { id: string; establishment_name: string; name: string; lat: number; lon: number;
   location_precision: string; department_id: string | null; department_name: string | null; gauge_type: string; last_observation_date: string | null; last_rainfall_mm: string | null;
-  day_status: DayStatus; day_mm: string | null; d7: PeriodAgg; d30: PeriodAgg };
+  day_status: DayStatus; day_mm: string | null; d7: PeriodAgg; d30: PeriodAgg; instrument?: string; day_qualifier?: string | null };
 export type Territory = { id: string; name: string; short_name: string; label_lat: number; label_lon: number; seat: string | null; territory_type: string; geometry: GeoJSON.MultiPolygon };
 export type DepartmentSummary = { id: string; name: string; stations_public: number; stations_with_data: number;
   median: number | null; mean: number | null; min: number | null; max: number | null };

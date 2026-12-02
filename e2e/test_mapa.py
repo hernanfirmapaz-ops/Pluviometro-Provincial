@@ -81,7 +81,7 @@ with sync_playwright() as p:
     pg.fill("input[autocomplete=name]", "Hernán DEMO"); email = f"{tag}-admin@ejemplo.com.ar"
     pg.fill("input[type=email]", email); pg.fill("input[type=password]", "clave-segura-9")
     assert pg.locator(".check input").is_checked()
-    pg.click("text=Crear cuenta y entrar"); pg.wait_for_selector("text=Agregar pluviómetro")
+    pg.click("text=Crear cuenta y entrar"); pg.wait_for_selector("text=Agregar punto de medición")
     subprocess.run([sys.executable, "-m", "app.cli", "make-admin", email], cwd=BACKEND, check=True, env=os.environ)
     pg.reload(); pg.click("header >> text=Admin"); pg.wait_for_selector("text=Administración de la red")
     with pg.expect_download() as dl:

@@ -88,9 +88,16 @@ def list_gauges(user: User = Depends(current_user), db: Session = Depends(get_db
     return [_out(g) for g in gs]
 
 
+def _check_instrument(instrument: str, orifice) -> None:
+    if instrument == "CONTAINER" and not orifice:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            "Para un balde o botella indicá el diámetro de la boca (cm): con eso se calculan los mm.")
+
+
 @router.post("/gauges", response_model=GaugeOut, status_code=201)
 def create_gauge(body: GaugeIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     owned_establishment(db, user, body.establishment_id)
+    _check_instrument(body.instrument, body.orifice_diameter_cm)
     g = Gauge(owner_user_id=user.id, **body.model_dump())
     g.territory_id = _department(db, g.lat, g.lon)
     db.add(g)
@@ -118,6 +125,7 @@ def patch_gauge(gauge_id: uuid.UUID, body: GaugePatch, user: User = Depends(curr
     before = {k: getattr(g, k) for k in changes}
     for k, v in changes.items():
         setattr(g, k, v)
+    _check_instrument(g.instrument, g.orifice_diameter_cm)
     if "lat" in changes or "lon" in changes:
         if "location_accuracy_m" not in changes:
             g.location_accuracy_m = None  # la precisión anterior ya no corresponde al punto nuevo

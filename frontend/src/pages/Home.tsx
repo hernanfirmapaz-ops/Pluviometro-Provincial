@@ -1,12 +1,10 @@
 import { FormEvent, useEffect, useState } from "react";
-import { addDays, api, ApiError, Day, fmtMM, Gauge, isNetworkError, Me, queue, Summary, todayAR } from "../lib/api";
-import { Pending } from "../lib/queue";
+import { addDays, api, Day, fmtMM, Gauge, isNetworkError, Me, queue, Summary, todayAR } from "../lib/api";
+import { NewReading, Pending } from "../lib/queue";
+import { containerMM, dayLabel, dayText, instrumentLabel, INTENSITY, Qualifier } from "../lib/reading";
 import { ShareButtons } from "../components/Share";
 
-const LABEL: Record<string, string> = {
-  RECORDED_RAIN: "Lluvia", RECORDED_ZERO: "0 mm registrados", MISSING: "Sin medición",
-  PENDING_REVIEW: "En revisión", REJECTED: "Invalidado",
-};
+type Kind = "measured" | "trace" | "rain" | "dry";
 const PSTATUS: Record<Pending["status"], string> = {
   PENDING: "Pendiente de sincronización", CONFLICT: "Conflicto: ya hay dato ese día",
   NEEDS_CONFIRM: "Valor muy alto: confirmar", ERROR: "No se pudo guardar",
@@ -17,6 +15,9 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
   const [gid, setGid] = useState(() => { try { return localStorage.getItem("pl_last_gauge") ?? ""; } catch { return ""; } });
   const [date, setDate] = useState(todayAR());
   const [mm, setMM] = useState("");
+  const [vol, setVol] = useState("");
+  const [overflow, setOverflow] = useState(false);
+  const [intensity, setIntensity] = useState<Qualifier | null>(null);
   const [comment, setComment] = useState("");
   const [msg, setMsg] = useState<{ t: string; ok?: boolean; warn?: boolean } | null>(null);
   const [extreme, setExtreme] = useState(false);
@@ -56,21 +57,45 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
     }
   }
 
-  async function submit(e: FormEvent | null, confirm = false) {
-    e?.preventDefault(); setMsg(null); setDup(null); setBusy(true);
+  /** Arma la lectura según el medidor: mm medidos (con rebalse), "menos de 1 mm", o reporte sin medir. */
+  function reading(g: Gauge, kind: Kind, confirm: boolean): { r: NewReading; text: string } | string {
+    const base = { client_operation_id: crypto.randomUUID(), user_id: me.id, gauge_id: g.id, gauge_name: g.name,
+      observation_date: date, comment: comment || null, confirm_extreme: confirm };
+    if (kind === "rain" || kind === "dry") {
+      const q = kind === "rain" ? intensity : null;
+      return { r: { ...base, rainfall_mm: "0", measurement_status: kind === "rain" ? "REPORTED_RAIN" : "REPORTED_DRY", reading_qualifier: q },
+        text: dayLabel({ status: kind === "rain" ? "REPORTED_RAIN" : "REPORTED_DRY", rainfall_mm: null, qualifier: q }) };
+    }
+    if (kind === "trace") return { r: { ...base, rainfall_mm: "0", reading_qualifier: "TRACE" }, text: "llovió menos de 1 mm" };
+    let value = mm.trim().replace(",", ".");
+    if (g.instrument === "CONTAINER") {
+      const v = containerMM(Number(vol.replace(",", ".")), Number(g.orifice_diameter_cm));
+      if (v === null || vol.trim() === "") return "Ingresá el volumen de agua en ml.";
+      value = String(v);
+      base.comment = [`Volumen ${vol} ml, boca ${g.orifice_diameter_cm} cm`, comment].filter(Boolean).join(" · ");
+    }
+    if (!/^[0-9]+(\.[0-9]+)?$/.test(value)) return "Ingresá los mm, por ejemplo 12,4.";
+    const q = overflow && Number(value) > 0 ? "OVERFLOW" : null;
+    return { r: { ...base, rainfall_mm: value, reading_qualifier: q }, text: (q ? "al menos " : "") + `${fmtMM(value)} mm` };
+  }
+
+  async function submit(e: FormEvent | null, confirm = false, kind: Kind = "measured") {
+    e?.preventDefault(); setMsg(null); setDup(null);
     const g = gauges!.find((x) => x.id === gid)!;
+    const built = reading(g, kind, confirm);
+    if (typeof built === "string") { setMsg({ t: built }); return; }
+    setBusy(true);
     try {
-      const r = await queue.submit({ client_operation_id: crypto.randomUUID(), user_id: me.id, gauge_id: gid,
-        gauge_name: g.name, observation_date: date, rainfall_mm: mm.trim().replace(",", "."), comment: comment || null, confirm_extreme: confirm });
+      const r = await queue.submit(built.r);
       try { localStorage.setItem("pl_last_gauge", gid); } catch {}
       if (r.result === "synced") {
-        setMsg({ ok: true, t: `Guardado: ${fmtMM(r.obs.rainfall_mm)} mm el ${r.obs.observation_date} en ${g.name}.` });
+        setMsg({ ok: true, t: `Guardado: ${built.text} el ${date} en ${g.name}.` });
       } else if (r.result === "queued") {
-        setMsg({ warn: true, t: `Sin conexión: ${mm} mm del ${date} quedó guardado en este celular. Se enviará solo cuando vuelva la señal, aunque cierres la app.` });
+        setMsg({ warn: true, t: `Sin conexión: ${built.text} del ${date} quedó guardado en este celular. Se enviará solo cuando vuelva la señal, aunque cierres la app.` });
       } else if (r.result === "extreme") { setExtreme(true); setMsg({ t: r.message }); return; }
       else if (r.result === "conflict") { setDup({ id: r.existing.id, mm: r.existing.rainfall_mm }); setMsg({ t: r.message }); return; }
       else { setMsg({ t: r.message }); return; }
-      setMM(""); setComment(""); setExtreme(false); refresh();
+      setMM(""); setVol(""); setOverflow(false); setIntensity(null); setComment(""); setExtreme(false); refresh();
     } finally { setBusy(false); }
   }
 
@@ -90,8 +115,9 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
   if (gauges === null) return <main className="wrap"><p className="mut">Cargando…</p></main>;
   if (!gauges.length) return (
     <main className="wrap"><h1>Bienvenido, {me.display_name}</h1>
-      {online ? <><p>Para empezar, agregá tu primer pluviómetro.</p><button onClick={onNewGauge}>Agregar pluviómetro</button></>
-        : <p className="warn">Sin conexión. Para agregar el primer pluviómetro necesitás señal.</p>}</main>);
+      {online ? <><p>Para empezar, agregá tu punto de medición. No hace falta pluviómetro: sirve una lata, un balde, o incluso
+        avisar solo si llovió.</p><button onClick={onNewGauge}>Agregar punto de medición</button></>
+        : <p className="warn">Sin conexión. Para agregar el primer punto de medición necesitás señal.</p>}</main>);
 
   const g = gauges.find((x) => x.id === gid);
   const pendingDays = new Set(pending.filter((p) => p.gauge_id === gid).map((p) => p.observation_date));
@@ -99,22 +125,44 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
     <main className="wrap">
       <form className="card" onSubmit={(e) => submit(e)}>
         <h1>Registrar lluvia</h1>
-        <label>Pluviómetro<select value={gid} onChange={(e) => setGid(e.target.value)}>
+        <label>Punto de medición<select value={gid} onChange={(e) => setGid(e.target.value)}>
           {gauges.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.code})</option>)}</select></label>
+        {g && <p className="mut">Mide con: {instrumentLabel(g.instrument)}{g.instrument === "CONTAINER" ? ` · boca ${g.orifice_diameter_cm} cm` : ""}</p>}
         {g?.warnings.map((w) => <p key={w} className="warn">⚠ {w}</p>)}
-        <div className="grid2">
-          <label>Fecha<input type="date" value={date} max={todayAR()} onChange={(e) => setDate(e.target.value)} required /></label>
-          <label>Lluvia<span className="mmwrap"><input className="mm" inputMode="decimal" value={mm} required
-            onChange={(e) => { setMM(e.target.value); setExtreme(false); setDup(null); }} placeholder="0,0" pattern="[0-9]+([.,][0-9]+)?" />
-            <b>mm</b></span></label>
-        </div>
-        <label>Comentario (opcional)<input value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} /></label>
-        <div className="row">
-          <button disabled={busy}>Guardar</button>
-          <button type="button" className="sec" onClick={() => setMM("0")}>No llovió (0 mm)</button>
-          {extreme && <button type="button" className="danger" onClick={() => submit(null, true)}>Confirmar valor alto</button>}
-          {dup && <button type="button" className="sec" onClick={() => correct(dup.id, mm)}>Corregir {fmtMM(dup.mm)} → {mm || "?"} mm</button>}
-        </div>
+        <label>Fecha<input type="date" value={date} max={todayAR()} onChange={(e) => setDate(e.target.value)} required /></label>
+
+        {g?.instrument === "NONE" ? <>
+          <p className="mut">Sin medidor: avisá si llovió. Sirve para saber dónde llovió; no se suma como milímetros.</p>
+          <div className="chips" role="group" aria-label="Cuánto llovió (opcional)">
+            {INTENSITY.map((x) => <button type="button" key={x.id} className={"chip" + (intensity === x.id ? " on" : "")}
+              aria-pressed={intensity === x.id} onClick={() => setIntensity(intensity === x.id ? null : x.id)}>{x.label}</button>)}
+          </div>
+          <div className="row">
+            <button type="button" disabled={busy} onClick={() => submit(null, false, "rain")}>Llovió</button>
+            <button type="button" className="sec" disabled={busy} onClick={() => submit(null, false, "dry")}>No llovió</button>
+          </div>
+        </> : <>
+          {g?.instrument === "CONTAINER" ? (
+            <label>Agua juntada<span className="mmwrap"><input className="mm" inputMode="decimal" value={vol} required
+              onChange={(e) => { setVol(e.target.value); setExtreme(false); setDup(null); }} placeholder="0" pattern="[0-9]+([.,][0-9]+)?" />
+              <b>ml</b></span>
+              <span className="mut">= {(() => { const v = containerMM(Number(vol.replace(",", ".")), Number(g.orifice_diameter_cm)); return vol && v !== null ? fmtMM(v) : "—"; })()} mm</span></label>
+          ) : (
+            <label>Lluvia<span className="mmwrap"><input className="mm" inputMode="decimal" value={mm} required
+              onChange={(e) => { setMM(e.target.value); setExtreme(false); setDup(null); }} placeholder="0,0" pattern="[0-9]+([.,][0-9]+)?" />
+              <b>mm</b></span></label>)}
+          {g?.instrument !== "RAIN_GAUGE" && <label className="check"><input type="checkbox" checked={overflow} onChange={(e) => setOverflow(e.target.checked)} />
+            <span>Rebalsó (llovió al menos esto)</span></label>}
+          <label>Comentario (opcional)<input value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} /></label>
+          <div className="row">
+            <button disabled={busy}>Guardar</button>
+            <button type="button" className="sec" onClick={() => { setMM("0"); setVol("0"); }}>No llovió (0 mm)</button>
+            <button type="button" className="sec" disabled={busy} onClick={() => submit(null, false, "trace")}>Llovió menos de 1 mm</button>
+            <button type="button" className="sec" disabled={busy} onClick={() => submit(null, false, "rain")}>Llovió, no medí</button>
+            {extreme && <button type="button" className="danger" onClick={() => submit(null, true)}>Confirmar valor alto</button>}
+            {dup && <button type="button" className="sec" onClick={() => correct(dup.id, mm)}>Corregir {fmtMM(dup.mm)} → {mm || "?"} mm</button>}
+          </div>
+        </>}
         {msg && <p className={msg.ok ? "ok" : msg.warn ? "warn" : "err"} role="status">{msg.t}</p>}
       </form>
 
@@ -124,7 +172,8 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
             {online && <button className="sec" onClick={() => queue.sync(me.id, true)}>Reintentar ahora</button>}</div>
           {pending.map((p) => (
             <div key={p.client_operation_id} className="prow">
-              <div><b>{fmtMM(p.rainfall_mm)} mm</b> · {p.observation_date} · {p.gauge_name}
+              <div><b>{p.measurement_status ? dayLabel({ status: p.measurement_status, rainfall_mm: null, qualifier: p.reading_qualifier })
+                : dayText({ status: "RECORDED_RAIN", rainfall_mm: p.rainfall_mm, qualifier: p.reading_qualifier }) + " mm"}</b> · {p.observation_date} · {p.gauge_name}
                 <div className={p.status === "PENDING" ? "mut" : "err"}>{PSTATUS[p.status]}
                   {p.status === "CONFLICT" && p.existing ? ` (guardado: ${fmtMM(p.existing.rainfall_mm)} mm)` : ""}
                   {p.message && p.status === "PENDING" ? ` · ${p.message}` : ""}</div></div>
@@ -137,12 +186,19 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
             </div>))}
         </section>)}
 
+      {g?.instrument === "NONE" ? (
+        <section className="kpis">
+          <div><b>{days.slice(0, 7).filter((d) => d.status === "REPORTED_RAIN").length}</b><span>Días con lluvia avisada (7 d)</span></div>
+          <div><b>{days.filter((d) => d.status === "REPORTED_RAIN").length}</b><span>Días con lluvia avisada (30 d)</span></div>
+          <div><b>{days.filter((d) => d.status === "MISSING").length}</b><span>Días sin aviso (30 d)</span></div>
+        </section>
+      ) : (
       <section className="kpis">
         <div><b>{sum7 ? fmtMM(sum7.total_observed_mm) : "—"} mm</b><span>Últimos 7 días · {sum7?.days_with_data ?? 0}/7 con dato</span></div>
         <div><b>{sum30 ? fmtMM(sum30.total_observed_mm) : "—"} mm</b><span>Últimos 30 días · {sum30?.days_with_data ?? 0}/30 con dato</span></div>
         <div><b>{sum30?.max_daily_mm ? fmtMM(sum30.max_daily_mm) + " mm" : "—"}</b><span>Máximo diario (30 d)</span></div>
         <div><b>{sum30?.days_missing ?? "—"}</b><span>Días sin medición (30 d)</span></div>
-      </section>
+      </section>)}
       {histOffline && <p className="warn">Sin conexión: los totales e historial son de la última vez que hubo señal y no incluyen lo pendiente.</p>}
 
       <div className="row between"><h2>Últimos 7 días</h2>
@@ -150,8 +206,8 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
       <table className="hist"><thead><tr><th>Fecha</th><th className="n">mm</th><th>Estado</th></tr></thead>
         <tbody>{days.slice(0, 7).map((d) => (
           <tr key={d.date} className={d.status === "MISSING" ? "missing" : ""}>
-            <td>{d.date}</td><td className="n">{d.status === "MISSING" ? "—" : fmtMM(d.rainfall_mm)}</td>
-            <td>{LABEL[d.status]}{pendingDays.has(d.date) ? " · hay una lectura pendiente" : ""}</td>
+            <td>{d.date}</td><td className="n">{dayText(d)}</td>
+            <td>{dayLabel(d)}{pendingDays.has(d.date) ? " · hay una lectura pendiente" : ""}</td>
           </tr>))}</tbody></table>
       <p className="mut">"Sin medición" no se cuenta como 0 mm en los acumulados.</p>
 
