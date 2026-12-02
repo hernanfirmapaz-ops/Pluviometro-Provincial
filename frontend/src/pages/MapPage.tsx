@@ -5,7 +5,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ShareButtons } from "../components/Share";
 import {
-  addDays, Day, DepartmentSummary, fmtMM, isNetworkError, NetworkSummary, PublicGauge, publicApi, RemStation, RemStations,
+  addDays, Day, DepartmentSummary, fmtMM, isNetworkError, NetworkSummary, PublicGauge, publicApi, RemDay, RemStation, RemStations,
   Territory, todayAR,
 } from "../lib/api";
 import { shortDate } from "../lib/period";
@@ -247,11 +247,12 @@ export default function MapPage() {
                 <tr key={s.external_id} onClick={() => pickRem(s)} className={(v === null ? "missing " : "") + (selRem?.external_id === s.external_id ? "selrow" : "")}>
                   <td><button className="link rowlink" onClick={() => pickRem(s)}>{s.name}</button>
                     <div className="mut">N.º {s.external_id} · {s.department_name ?? "—"}{cov}{s.mean_annual_mm ? ` · media ${s.mean_annual_mm} mm/año` : ""}</div></td>
-                  <td className="n"><b>{v === null ? "—" : fmtMM(v)}</b></td>
+                  <td className="n"><b>{v === null ? "—" : fmtMM(v)}</b>{v !== null && s.isolated_days > 0 && <span className="qf x" title="Incluye un día ≥100 mm sin respaldo de estaciones vecinas"> ⚠</span>}{v !== null && s.partial_days > 0 && <span className="qf p" title="Incluye días con registro incompleto: el total puede quedar corto"> *</span>}</td>
                   <td>{s.last_data_date ? shortDate(s.last_data_date) : "sin datos cargados"}</td>
                 </tr>);
             })}</tbody></table>)}
-        <p className="mut">"—" = sin dato de la estación en el período: no significa que no llovió.</p>
+        <p className="mut">"—" = sin dato de la estación en el período: no significa que no llovió. * = algún día con registro
+          incompleto (el total puede quedar corto). ⚠ = algún día ≥100 mm sin respaldo de estaciones vecinas.</p>
         {rem && <p className="attr">{rem.attribution}</p>}
       </> : mode === "deptos" ? <>
         <h2>Por departamento · {label}</h2>
@@ -309,16 +310,21 @@ function Ficha({ g, onClose }: { g: PublicGauge; onClose: () => void }) {
 }
 
 function FichaRem({ s, onClose }: { s: RemStation; onClose: () => void }) {
-  const [days, setDays] = useState<Day[]>([]);
+  const [days, setDays] = useState<RemDay[]>([]);
   const t = todayAR();
   useEffect(() => { publicApi.remDaily(s.external_id, addDays(t, -29), t).then(setDays).catch(() => setDays([])); }, [s.external_id]);
   const max = Math.max(1, ...days.map((d) => Number(d.rainfall_mm ?? 0)));
   const with30 = days.filter((d) => d.status !== "MISSING");
   const tot30 = with30.reduce((a, d) => a + Number(d.rainfall_mm), 0);
+  const nPart = days.filter((d) => d.quality_flag === "PARCIAL").length;
+  const nIso = days.filter((d) => d.quality_flag === "AISLADO").length;
+  const tip = (d: RemDay) => `${d.date}: ${d.status === "MISSING" ? "sin dato" : fmtMM(d.rainfall_mm) + " mm"}` +
+    (d.quality_flag === "PARCIAL" ? ` · registro incompleto (${d.coverage_hours} h)` : d.quality_flag === "AISLADO" ? " · sin respaldo de vecinas" : "");
   return (
     <section className="card ficha" aria-label={`Estación REM ${s.name}`}>
-      <div className="row between"><div><h2>{s.name}</h2>
-        <p className="mut">Estación REM N.º {s.external_id}{s.department_name ? ` · Depto. ${s.department_name}` : ""} · ubicación exacta</p></div>
+      <div className="row between nowrap"><div><h2>{s.name}</h2>
+        <p className="mut">Estación REM N.º {s.external_id}{s.department_name ? ` · Depto. ${s.department_name}` : ""}
+          {s.elevation_m ? ` · ${s.elevation_m} m` : ""} · ubicación exacta</p></div>
         <button className="sec" onClick={onClose} aria-label="Cerrar ficha">✕</button></div>
       <div className="mini">
         <div><b>{with30.length ? fmtMM(tot30) : "—"}</b><span>30 días · {with30.length}/30 con dato</span></div>
@@ -327,10 +333,14 @@ function FichaRem({ s, onClose }: { s: RemStation; onClose: () => void }) {
         <div><b>{s.portal_series_from ? s.portal_series_from.slice(0, 4) : "—"}</b><span>datos desde</span></div>
       </div>
       <div className="spark" aria-label="Lluvia diaria de los últimos 30 días">
-        {days.map((d) => <i key={d.date} title={`${d.date}: ${d.status === "MISSING" ? "sin dato" : fmtMM(d.rainfall_mm) + " mm"}`}
-          className={d.status === "MISSING" ? "m" : ""} style={{ height: d.status === "MISSING" ? "100%" : `${Math.max(2, (Number(d.rainfall_mm) / max) * 100)}%` }} />)}
+        {days.map((d) => <i key={d.date} title={tip(d)}
+          className={d.status === "MISSING" ? "m" : d.quality_flag === "PARCIAL" ? "p" : d.quality_flag === "AISLADO" ? "x" : ""}
+          style={{ height: d.status === "MISSING" ? "100%" : `${Math.max(2, (Number(d.rainfall_mm) / max) * 100)}%` }} />)}
       </div>
-      <p className="mut">Últimos 30 días · barras rayadas = sin dato · Datos: REM San Luis — Universidad de La Punta</p>
+      <p className="mut">Últimos 30 días · rayado = sin dato{nPart ? ` · claro = registro incompleto (${nPart})` : ""}
+        {nIso ? ` · naranja = sin respaldo de vecinas (${nIso})` : ""}</p>
+      {s.mean_annual_mm === null && s.full_years !== null && s.full_years > 0 && <p className="mut">Sin media anual: la serie tiene valores imposibles.</p>}
+      <p className="attr">Datos: Red de Estaciones Meteorológicas (REM) de San Luis — Universidad de La Punta</p>
     </section>
   );
 }

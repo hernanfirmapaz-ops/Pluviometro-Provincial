@@ -52,8 +52,12 @@ export default function Admin() {
   );
 }
 
-const runTxt = (r: RemRun) => `${r.stations_ok} estaciones OK · ${r.stations_failed} sin respuesta · ${r.rows_new} días nuevos · ` +
-  `${r.rows_changed} corregidos${r.rows_discarded ? ` · ${r.rows_discarded} descartados (>400 mm)` : ""}`;
+const runTxt = (r: RemRun) => {
+  const u = (r.detail as { unit?: string } | null)?.unit === "días" ? "días" : "estaciones";
+  const fl = ((r.detail as { flagged?: unknown[] } | null)?.flagged ?? []).length;
+  return `${r.stations_ok} ${u} OK · ${r.stations_failed} sin respuesta · ${r.rows_new} días nuevos · ${r.rows_changed} corregidos` +
+    `${r.rows_discarded ? ` · ${r.rows_discarded} descartados (>400 mm)` : ""}${fl ? ` · ${fl} sin respaldo de vecinas` : ""}`;
+};
 
 /** Red oficial REM: estado de la importación diaria, importar ahora y plan B (subir el CSV del portal a mano). */
 function RemAdmin() {
@@ -73,10 +77,10 @@ function RemAdmin() {
   return (
     <section className="card">
       <h2>Red oficial REM (ULP)</h2>
-      <p className="mut">Se importa sola dos veces por día (últimos 10 días de las 59 estaciones).
+      <p className="mut">Se importa sola dos veces por día: últimos 10 días de las 59 estaciones, con las horas registradas por cada una.
         {last ? ` Última: ${new Date(last.started_at).toLocaleString("es-AR", { timeZone: "America/Argentina/San_Luis",
           dateStyle: "short", timeStyle: "short" })} — ${runTxt(last)}.` : runs ? " Todavía no corrió ninguna importación." : ""}</p>
-      {last && last.stations_ok === 0 && <p className="warn">La última importación no llegó a ninguna estación: el servidor no alcanza
+      {last && last.stations_ok === 0 && <p className="warn">La última importación no trajo datos: el servidor no alcanza
         clima.sanluis.gob.ar. Usá la carga manual de abajo.</p>}
       <div className="row"><button disabled={busy} onClick={() => run(api.remImport(10), "Importando 59 estaciones")}>Importar ahora</button></div>
       <h3>Carga manual (plan B)</h3>

@@ -151,6 +151,7 @@ class ExternalStation(Base):
     operator: Mapped[str] = mapped_column(String(160))
     attribution: Mapped[str] = mapped_column(String(255))
     catalog_date: Mapped[str | None] = mapped_column(String(20))
+    elevation_m: Mapped[int | None] = mapped_column(Integer)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
@@ -163,6 +164,8 @@ class ExternalObservation(Base):
     observation_date: Mapped[date] = mapped_column(Date, index=True)
     rainfall_mm: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     data_kind: Mapped[str] = mapped_column(String(20), default="GAUGE_OBSERVED")
+    coverage_hours: Mapped[int | None] = mapped_column(Integer)      # horas registradas ese día (24 = completo)
+    quality_flag: Mapped[str | None] = mapped_column(String(20))     # PARCIAL | AISLADO
     source_version: Mapped[str | None] = mapped_column(String(120))
     imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 

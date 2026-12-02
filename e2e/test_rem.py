@@ -26,6 +26,9 @@ with eng.begin() as c:
                              values (gen_random_uuid(), :s, :d, :mm, 'GAUGE_OBSERVED', 'e2e DEMO')
                              on conflict (station_id, observation_date) do update set rainfall_mm = excluded.rainfall_mm"""),
                   {"s": sid, "d": hoy - timedelta(days=n), "mm": mm})
+    # El 21,6 de hace 2 días: registro incompleto (12 h), como lo marca la importación.
+    c.execute(sa.text("update external_observations set coverage_hours=12, quality_flag='PARCIAL' where station_id=:s and observation_date=:d"),
+              {"s": sid, "d": hoy - timedelta(days=2)})
 
 with sync_playwright() as p:
     b = p.chromium.launch(**({"executable_path": CHROME} if CHROME else {}))
@@ -41,6 +44,7 @@ with sync_playwright() as p:
     assert pg.locator(".leaflet-marker-icon .mk.sq").count() >= 1
     top = rows.first.inner_text()
     assert top.startswith("Alto Pelado") and "29,0" in top and "2/7 d" in top and "General Pedernera" in top, top
+    assert "*" in top, top                                        # incluye un día con registro incompleto
     assert "Universidad de La Punta" in pg.locator("body").inner_text()
     pg.screenshot(path=f"{SHOTS}/rem-1-mapa.png", full_page=False)
     pg.get_by_role("button", name="Por departamento").click()
@@ -50,7 +54,8 @@ with sync_playwright() as p:
     assert "7,4" in pg.locator("table.rem tbody tr").first.inner_text()
     pg.locator("table.rem tbody tr").first.get_by_role("button").click()
     pg.wait_for_selector("section[aria-label='Estación REM Alto Pelado']")
-    pg.wait_for_selector(".ficha .spark i")
+    pg.wait_for_selector(".ficha .spark i.p")
+    assert "registro incompleto (1)" in pg.locator(".ficha").inner_text() and "720 m" in pg.locator(".ficha").inner_text()
     pg.screenshot(path=f"{SHOTS}/rem-2-ficha.png", full_page=False)
     pg.locator("table.rem").scroll_into_view_if_needed(); pg.wait_for_timeout(300)
     pg.screenshot(path=f"{SHOTS}/rem-3-tabla.png", full_page=False)

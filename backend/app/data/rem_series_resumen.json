@@ -1,713 +1,1027 @@
 {
- "note": "Relevadas el 02/12/2026 desde el portal (ObtenerCsv, hasta el 01/12/2026), con el navegador de Hernán en San Luis. Solo resumen: la serie completa se carga con la importación.",
+ "note": "Relevado el 02/12/2026 con el informe por horas del portal (ObtenerCsv tipo=InformeTemp, un pedido por día, 16/10/2007–01/12/2026, 6.987 días) desde el navegador de Hernán en San Luis. series_from = primer día con horas registradas (inicio real). Años completos = años 2008–2025 con ≥350 días de ≥20 h registradas. mean_clean_mm excluye valores imposibles (>400 mm) y días ≥100 mm sin respaldo de vecinas (≤60 km). extremes = todos los días ≥100 mm.",
  "stations": {
   "1": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6914,
-   "missing_since_first": 73,
-   "full_years": 17,
-   "mean_full": 474,
-   "max": [
-    "2010-01-18",
-    84.7
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6855,
+   "partial_days": 161,
+   "full_years": 11,
+   "mean_mm": 475,
+   "mean_clean_mm": 475,
+   "extremes": []
   },
   "2": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6973,
-   "missing_since_first": 14,
-   "full_years": 18,
-   "mean_full": 540,
-   "max": [
-    "2026-03-05",
-    124.9
+   "series_from": "2007-11-30",
+   "valid_days": 6920,
+   "partial_days": 116,
+   "full_years": 15,
+   "mean_mm": 544,
+   "mean_clean_mm": 544,
+   "extremes": [
+    {
+     "date": "2026-03-05",
+     "mm": 124.9,
+     "class": "sin vecinos",
+     "neighbor": null
+    }
    ]
   },
   "3": {
-   "first": "2007-11-30",
-   "last": "2026-12-01",
-   "n": 6798,
-   "missing_since_first": 144,
-   "full_years": 15,
-   "mean_full": 6947,
-   "max": [
-    "2014-05-19",
-    98302.5
+   "series_from": "2007-11-30",
+   "valid_days": 6674,
+   "partial_days": 275,
+   "full_years": 11,
+   "mean_mm": 379,
+   "mean_clean_mm": 379,
+   "extremes": [
+    {
+     "date": "2014-05-19",
+     "mm": 98302.5,
+     "class": "IMPOSIBLE",
+     "neighbor": "Navia 0 mm a 45 km"
+    },
+    {
+     "date": "2017-03-28",
+     "mm": 102.7,
+     "class": "respaldado",
+     "neighbor": "Navia 48,6 a 45 km"
+    }
    ]
   },
   "4": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6981,
-   "missing_since_first": 6,
-   "full_years": 18,
-   "mean_full": 476,
-   "max": [
-    "2009-12-27",
-    275.2
+   "series_from": "2007-10-16",
+   "valid_days": 6969,
+   "partial_days": 61,
+   "full_years": 16,
+   "mean_mm": 478,
+   "mean_clean_mm": 446,
+   "extremes": [
+    {
+     "date": "2009-12-27",
+     "mm": 275.2,
+     "class": "aislado",
+     "neighbor": "San Francisco 33 a 29 km"
+    },
+    {
+     "date": "2011-01-03",
+     "mm": 237.6,
+     "class": "aislado",
+     "neighbor": "San Francisco 21,2 a 29 km"
+    }
    ]
   },
   "5": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6870,
-   "missing_since_first": 117,
-   "full_years": 17,
-   "mean_full": 585,
-   "max": [
-    "2015-11-16",
-    309
+   "series_from": "2007-10-16",
+   "valid_days": 6763,
+   "partial_days": 281,
+   "full_years": 10,
+   "mean_mm": 548,
+   "mean_clean_mm": 548,
+   "extremes": [
+    {
+     "date": "2010-09-27",
+     "mm": 102.7,
+     "class": "aislado",
+     "neighbor": "Nueva Galia 29,8 a 54 km"
+    },
+    {
+     "date": "2015-08-12",
+     "mm": 118.0,
+     "class": "aislado",
+     "neighbor": "La Angelina 6,3 a 57 km"
+    },
+    {
+     "date": "2015-10-29",
+     "mm": 118.0,
+     "class": "aislado",
+     "neighbor": "Buena Esperanza 11,6 a 40 km"
+    },
+    {
+     "date": "2015-11-09",
+     "mm": 212.0,
+     "class": "aislado",
+     "neighbor": "Buena Esperanza 28,3 a 40 km"
+    },
+    {
+     "date": "2015-11-12",
+     "mm": 136.0,
+     "class": "aislado",
+     "neighbor": "Buena Esperanza 28,3 a 40 km"
+    },
+    {
+     "date": "2015-11-16",
+     "mm": 309.0,
+     "class": "aislado",
+     "neighbor": "Buena Esperanza 20,6 a 40 km"
+    },
+    {
+     "date": "2015-11-17",
+     "mm": 129.0,
+     "class": "aislado",
+     "neighbor": "Buena Esperanza 1 a 40 km"
+    },
+    {
+     "date": "2015-11-26",
+     "mm": 239.0,
+     "class": "aislado",
+     "neighbor": "Buena Esperanza 45 a 40 km"
+    },
+    {
+     "date": "2017-03-29",
+     "mm": 138.6,
+     "class": "respaldado",
+     "neighbor": "Nueva Galia 177,1 a 54 km"
+    }
    ]
   },
   "6": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6939,
-   "missing_since_first": 48,
-   "full_years": 17,
-   "mean_full": 372,
-   "max": [
-    "2024-02-29",
-    79.9
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6928,
+   "partial_days": 100,
+   "full_years": 14,
+   "mean_mm": 386,
+   "mean_clean_mm": 386,
+   "extremes": []
   },
   "7": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6929,
-   "missing_since_first": 58,
-   "full_years": 17,
-   "mean_full": 604,
-   "max": [
-    "2011-03-12",
-    134.9
+   "series_from": "2007-10-16",
+   "valid_days": 6912,
+   "partial_days": 123,
+   "full_years": 15,
+   "mean_mm": 612,
+   "mean_clean_mm": 612,
+   "extremes": [
+    {
+     "date": "2011-03-12",
+     "mm": 134.9,
+     "class": "aislado",
+     "neighbor": "La Angelina 9,4 a 45 km"
+    }
    ]
   },
   "8": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6982,
-   "missing_since_first": 5,
-   "full_years": 18,
-   "mean_full": 551,
-   "max": [
-    "2023-03-22",
-    91.8
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6976,
+   "partial_days": 88,
+   "full_years": 17,
+   "mean_mm": 560,
+   "mean_clean_mm": 560,
+   "extremes": []
   },
   "9": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6969,
-   "missing_since_first": 18,
-   "full_years": 18,
-   "mean_full": 289,
-   "max": [
-    "2017-12-01",
-    70
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6948,
+   "partial_days": 172,
+   "full_years": 12,
+   "mean_mm": 313,
+   "mean_clean_mm": 313,
+   "extremes": []
   },
   "10": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6952,
-   "missing_since_first": 35,
-   "full_years": 17,
-   "mean_full": 800,
-   "max": [
-    "2024-03-01",
-    249.9
+   "series_from": "2007-10-16",
+   "valid_days": 6914,
+   "partial_days": 126,
+   "full_years": 14,
+   "mean_mm": 795,
+   "mean_clean_mm": 786,
+   "extremes": [
+    {
+     "date": "2012-05-11",
+     "mm": 146.4,
+     "class": "aislado",
+     "neighbor": "Valle de Pancanta 0 a 17 km"
+    },
+    {
+     "date": "2013-12-19",
+     "mm": 115.7,
+     "class": "aislado",
+     "neighbor": "Villa Gral. Roca 36,9 a 28 km"
+    },
+    {
+     "date": "2024-02-11",
+     "mm": 116.7,
+     "class": "respaldado",
+     "neighbor": "Valle de Pancanta 76,1 a 17 km"
+    },
+    {
+     "date": "2024-03-01",
+     "mm": 249.9,
+     "class": "respaldado (débil)",
+     "neighbor": "San Francisco 31,1 a 14 km"
+    },
+    {
+     "date": "2025-03-04",
+     "mm": 101.6,
+     "class": "respaldado",
+     "neighbor": "Valle de Pancanta 39,6 a 17 km"
+    }
    ]
   },
   "12": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6969,
-   "missing_since_first": 18,
-   "full_years": 18,
-   "mean_full": 461,
-   "max": [
-    "2025-02-25",
-    106.5
+   "series_from": "2007-10-16",
+   "valid_days": 6940,
+   "partial_days": 105,
+   "full_years": 14,
+   "mean_mm": 486,
+   "mean_clean_mm": 486,
+   "extremes": [
+    {
+     "date": "2025-02-25",
+     "mm": 106.5,
+     "class": "respaldado",
+     "neighbor": "La Cumbre 63,9 a 35 km"
+    }
    ]
   },
   "13": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6872,
-   "missing_since_first": 115,
-   "full_years": 16,
-   "mean_full": 670,
-   "max": [
-    "2009-02-05",
-    251.2
+   "series_from": "2007-10-16",
+   "valid_days": 6754,
+   "partial_days": 138,
+   "full_years": 10,
+   "mean_mm": 648,
+   "mean_clean_mm": 594,
+   "extremes": [
+    {
+     "date": "2009-02-05",
+     "mm": 251.2,
+     "class": "aislado",
+     "neighbor": "Villa Mercedes 19,6 a 36 km"
+    },
+    {
+     "date": "2009-12-18",
+     "mm": 104.1,
+     "class": "respaldado",
+     "neighbor": "La Angelina 39,6 a 58 km"
+    },
+    {
+     "date": "2013-08-21",
+     "mm": 158.4,
+     "class": "aislado",
+     "neighbor": "Coronel Alzogaray 0 a 49 km"
+    },
+    {
+     "date": "2013-10-28",
+     "mm": 186.4,
+     "class": "aislado",
+     "neighbor": "Villa Mercedes 17,3 a 36 km"
+    },
+    {
+     "date": "2013-11-24",
+     "mm": 193.1,
+     "class": "aislado",
+     "neighbor": "Villa Mercedes 3,8 a 36 km"
+    },
+    {
+     "date": "2014-11-07",
+     "mm": 111.8,
+     "class": "aislado",
+     "neighbor": "Villa Mercedes 0 a 36 km"
+    }
    ]
   },
   "14": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6882,
-   "missing_since_first": 105,
-   "full_years": 16,
-   "mean_full": 561,
-   "max": [
-    "2024-01-10",
-    86.6
-   ]
+   "series_from": "2007-10-19",
+   "valid_days": 6773,
+   "partial_days": 117,
+   "full_years": 13,
+   "mean_mm": 594,
+   "mean_clean_mm": 594,
+   "extremes": []
   },
   "15": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6947,
-   "missing_since_first": 40,
-   "full_years": 18,
-   "mean_full": 350,
-   "max": [
-    "2024-10-25",
-    120.2
+   "series_from": "2007-10-24",
+   "valid_days": 6915,
+   "partial_days": 93,
+   "full_years": 14,
+   "mean_mm": 342,
+   "mean_clean_mm": 333,
+   "extremes": [
+    {
+     "date": "2024-10-25",
+     "mm": 120.2,
+     "class": "aislado",
+     "neighbor": "Villa Gral. Roca 0 a 43 km"
+    }
    ]
   },
   "16": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6958,
-   "missing_since_first": 29,
-   "full_years": 18,
-   "mean_full": 626,
-   "max": [
-    "2008-03-21",
-    77.9
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6930,
+   "partial_days": 89,
+   "full_years": 17,
+   "mean_mm": 624,
+   "mean_clean_mm": 624,
+   "extremes": []
   },
   "17": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6914,
-   "missing_since_first": 73,
-   "full_years": 17,
-   "mean_full": 624,
-   "max": [
-    "2010-04-14",
-    197.5
+   "series_from": "2007-10-16",
+   "valid_days": 6875,
+   "partial_days": 109,
+   "full_years": 13,
+   "mean_mm": 645,
+   "mean_clean_mm": 630,
+   "extremes": [
+    {
+     "date": "2008-11-25",
+     "mm": 191.9,
+     "class": "aislado",
+     "neighbor": "La Toma 11,1 a 25 km"
+    },
+    {
+     "date": "2010-04-14",
+     "mm": 197.5,
+     "class": "aislado",
+     "neighbor": "Naschel 0,4 a 25 km"
+    }
    ]
   },
   "19": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6979,
-   "missing_since_first": 8,
-   "full_years": 18,
-   "mean_full": 622,
-   "max": [
-    "2024-11-27",
-    84
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6971,
+   "partial_days": 131,
+   "full_years": 15,
+   "mean_mm": 617,
+   "mean_clean_mm": 617,
+   "extremes": []
   },
   "20": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6982,
-   "missing_since_first": 5,
-   "full_years": 18,
-   "mean_full": 602,
-   "max": [
-    "2021-01-28",
-    117.1
+   "series_from": "2007-10-16",
+   "valid_days": 6974,
+   "partial_days": 78,
+   "full_years": 16,
+   "mean_mm": 598,
+   "mean_clean_mm": 598,
+   "extremes": [
+    {
+     "date": "2008-01-25",
+     "mm": 115.0,
+     "class": "respaldado",
+     "neighbor": "Valle de Pancanta 85,5 a 37 km"
+    },
+    {
+     "date": "2021-01-28",
+     "mm": 117.1,
+     "class": "respaldado",
+     "neighbor": "Potrero de los Funes 84,5 a 12 km"
+    }
    ]
   },
   "21": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6967,
-   "missing_since_first": 20,
-   "full_years": 18,
-   "mean_full": 566,
-   "max": [
-    "2024-12-18",
-    83.4
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6958,
+   "partial_days": 69,
+   "full_years": 16,
+   "mean_mm": 558,
+   "mean_clean_mm": 558,
+   "extremes": []
   },
   "22": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6890,
-   "missing_since_first": 97,
-   "full_years": 17,
-   "mean_full": 231,
-   "max": [
-    "2021-01-02",
-    58.9
-   ]
+   "series_from": "2007-10-31",
+   "valid_days": 6694,
+   "partial_days": 507,
+   "full_years": 11,
+   "mean_mm": 259,
+   "mean_clean_mm": 259,
+   "extremes": []
   },
   "23": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6937,
-   "missing_since_first": 50,
-   "full_years": 17,
-   "mean_full": 510,
-   "max": [
-    "2026-03-05",
-    96.3
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6857,
+   "partial_days": 85,
+   "full_years": 14,
+   "mean_mm": 527,
+   "mean_clean_mm": 527,
+   "extremes": []
   },
   "26": {
-   "first": "2008-02-29",
-   "last": "2026-12-01",
-   "n": 6168,
-   "missing_since_first": 683,
-   "full_years": 10,
-   "mean_full": 496,
-   "max": [
-    "2019-03-31",
-    114.6
-   ]
+   "series_from": "2008-02-29",
+   "valid_days": 6168,
+   "partial_days": 514,
+   "full_years": 7,
+   "mean_mm": 511,
+   "mean_clean_mm": 511,
+   "extremes": []
   },
   "27": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6919,
-   "missing_since_first": 68,
-   "full_years": 16,
-   "mean_full": 720,
-   "max": [
-    "2023-03-22",
-    264.2
+   "series_from": "2007-10-16",
+   "valid_days": 6852,
+   "partial_days": 162,
+   "full_years": 13,
+   "mean_mm": 753,
+   "mean_clean_mm": 753,
+   "extremes": [
+    {
+     "date": "2019-03-31",
+     "mm": 183.5,
+     "class": "respaldado",
+     "neighbor": "Merlo Alto 87,3 a 5 km"
+    },
+    {
+     "date": "2023-03-22",
+     "mm": 264.2,
+     "class": "respaldado",
+     "neighbor": "Merlo Alto 267,2 a 5 km"
+    }
    ]
   },
   "28": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6934,
-   "missing_since_first": 53,
-   "full_years": 18,
-   "mean_full": 591,
-   "max": [
-    "2009-11-29",
-    91.9
-   ]
+   "series_from": "2007-10-19",
+   "valid_days": 6895,
+   "partial_days": 129,
+   "full_years": 11,
+   "mean_mm": 651,
+   "mean_clean_mm": 651,
+   "extremes": []
   },
   "29": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6924,
-   "missing_since_first": 63,
-   "full_years": 16,
-   "mean_full": 534,
-   "max": [
-    "2009-12-23",
-    99
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6863,
+   "partial_days": 76,
+   "full_years": 15,
+   "mean_mm": 528,
+   "mean_clean_mm": 528,
+   "extremes": []
   },
   "30": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6927,
-   "missing_since_first": 60,
-   "full_years": 17,
-   "mean_full": 607,
-   "max": [
-    "2017-03-29",
-    177.1
+   "series_from": "2007-10-16",
+   "valid_days": 6891,
+   "partial_days": 46,
+   "full_years": 16,
+   "mean_mm": 612,
+   "mean_clean_mm": 606,
+   "extremes": [
+    {
+     "date": "2016-04-01",
+     "mm": 105.0,
+     "class": "aislado",
+     "neighbor": "Batavia 31,2 a 54 km"
+    },
+    {
+     "date": "2017-03-29",
+     "mm": 177.1,
+     "class": "respaldado",
+     "neighbor": "Batavia 138,6 a 54 km"
+    }
    ]
   },
   "31": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6857,
-   "missing_since_first": 130,
-   "full_years": 16,
-   "mean_full": 598,
-   "max": [
-    "2025-03-03",
-    94.5
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6790,
+   "partial_days": 124,
+   "full_years": 14,
+   "mean_mm": 593,
+   "mean_clean_mm": 593,
+   "extremes": []
   },
   "32": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6881,
-   "missing_since_first": 106,
-   "full_years": 15,
-   "mean_full": 577,
-   "max": [
-    "2015-03-01",
-    130.4
+   "series_from": "2007-10-16",
+   "valid_days": 6734,
+   "partial_days": 189,
+   "full_years": 13,
+   "mean_mm": 588,
+   "mean_clean_mm": 588,
+   "extremes": [
+    {
+     "date": "2009-12-24",
+     "mm": 100.5,
+     "class": "respaldado",
+     "neighbor": "El Amago 93,5 a 14 km"
+    },
+    {
+     "date": "2015-03-01",
+     "mm": 130.4,
+     "class": "respaldado",
+     "neighbor": "El Amago 74,5 a 14 km"
+    },
+    {
+     "date": "2016-01-03",
+     "mm": 125.9,
+     "class": "respaldado",
+     "neighbor": "Valle de Pancanta 116,1 a 30 km"
+    }
    ]
   },
   "34": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6939,
-   "missing_since_first": 48,
-   "full_years": 18,
-   "mean_full": 618,
-   "max": [
-    "2020-01-12",
-    96.7
-   ]
+   "series_from": "2007-10-17",
+   "valid_days": 6915,
+   "partial_days": 170,
+   "full_years": 13,
+   "mean_mm": 661,
+   "mean_clean_mm": 661,
+   "extremes": []
   },
   "35": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6981,
-   "missing_since_first": 6,
-   "full_years": 18,
-   "mean_full": 614,
-   "max": [
-    "2011-01-25",
-    191.5
+   "series_from": "2007-10-16",
+   "valid_days": 6966,
+   "partial_days": 54,
+   "full_years": 17,
+   "mean_mm": 620,
+   "mean_clean_mm": 620,
+   "extremes": [
+    {
+     "date": "2011-01-25",
+     "mm": 191.5,
+     "class": "respaldado (débil)",
+     "neighbor": "Merlo 34,6 a 18 km"
+    },
+    {
+     "date": "2023-03-22",
+     "mm": 121.8,
+     "class": "respaldado",
+     "neighbor": "Merlo 264,2 a 18 km"
+    }
    ]
   },
   "36": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6901,
-   "missing_since_first": 86,
-   "full_years": 16,
-   "mean_full": 507,
-   "max": [
-    "2009-12-10",
-    273.8
+   "series_from": "2007-10-19",
+   "valid_days": 6820,
+   "partial_days": 214,
+   "full_years": 11,
+   "mean_mm": 577,
+   "mean_clean_mm": 553,
+   "extremes": [
+    {
+     "date": "2008-02-20",
+     "mm": 213.7,
+     "class": "respaldado",
+     "neighbor": "Baldecito 64,4 a 43 km"
+    },
+    {
+     "date": "2009-12-10",
+     "mm": 273.8,
+     "class": "aislado",
+     "neighbor": "Lafinur 11 a 46 km"
+    },
+    {
+     "date": "2011-03-12",
+     "mm": 177.6,
+     "class": "respaldado",
+     "neighbor": "Villa de Praga 61,7 a 46 km"
+    }
    ]
   },
   "37": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6940,
-   "missing_since_first": 47,
-   "full_years": 17,
-   "mean_full": 558,
-   "max": [
-    "2025-03-04",
-    119.2
+   "series_from": "2007-10-16",
+   "valid_days": 6909,
+   "partial_days": 49,
+   "full_years": 15,
+   "mean_mm": 553,
+   "mean_clean_mm": 553,
+   "extremes": [
+    {
+     "date": "2025-03-04",
+     "mm": 119.2,
+     "class": "respaldado",
+     "neighbor": "Naschel 47,9 a 22 km"
+    }
    ]
   },
   "38": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6957,
-   "missing_since_first": 30,
-   "full_years": 18,
-   "mean_full": 597,
-   "max": [
-    "2012-04-22",
-    143
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6904,
+   "partial_days": 204,
+   "full_years": 13,
+   "mean_mm": 606,
+   "mean_clean_mm": 606,
+   "extremes": []
   },
   "39": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6925,
-   "missing_since_first": 62,
-   "full_years": 17,
-   "mean_full": 610,
-   "max": [
-    "2025-03-04",
-    192.9
+   "series_from": "2007-10-16",
+   "valid_days": 6871,
+   "partial_days": 152,
+   "full_years": 13,
+   "mean_mm": 662,
+   "mean_clean_mm": 662,
+   "extremes": [
+    {
+     "date": "2025-03-04",
+     "mm": 192.9,
+     "class": "respaldado",
+     "neighbor": "Tilisarao 119,2 a 40 km"
+    },
+    {
+     "date": "2026-03-05",
+     "mm": 107.9,
+     "class": "respaldado",
+     "neighbor": "Quebrada de las Higueritas 57,3 a 30 km"
+    }
    ]
   },
   "40": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6975,
-   "missing_since_first": 12,
-   "full_years": 18,
-   "mean_full": 381,
-   "max": [
-    "2011-11-13",
-    90.3
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6948,
+   "partial_days": 79,
+   "full_years": 17,
+   "mean_mm": 384,
+   "mean_clean_mm": 384,
+   "extremes": []
   },
   "41": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6923,
-   "missing_since_first": 64,
-   "full_years": 17,
-   "mean_full": 645,
-   "max": [
-    "2011-01-03",
-    264.7
+   "series_from": "2007-10-16",
+   "valid_days": 6871,
+   "partial_days": 234,
+   "full_years": 13,
+   "mean_mm": 655,
+   "mean_clean_mm": 622,
+   "extremes": [
+    {
+     "date": "2008-02-07",
+     "mm": 188.1,
+     "class": "aislado",
+     "neighbor": "Merlo 12,1 a 32 km"
+    },
+    {
+     "date": "2009-01-06",
+     "mm": 157.1,
+     "class": "aislado",
+     "neighbor": "Santa Rosa 5,8 a 37 km"
+    },
+    {
+     "date": "2011-01-03",
+     "mm": 264.7,
+     "class": "aislado",
+     "neighbor": "Tilisarao 24,4 a 32 km"
+    },
+    {
+     "date": "2023-03-22",
+     "mm": 159.8,
+     "class": "respaldado",
+     "neighbor": "Merlo Alto 267,2 a 29 km"
+    }
    ]
   },
   "42": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6965,
-   "missing_since_first": 22,
-   "full_years": 18,
-   "mean_full": 598,
-   "max": [
-    "2008-03-29",
-    85.6
-   ]
+   "series_from": "2007-10-16",
+   "valid_days": 6933,
+   "partial_days": 111,
+   "full_years": 15,
+   "mean_mm": 605,
+   "mean_clean_mm": 605,
+   "extremes": []
   },
   "43": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6971,
-   "missing_since_first": 16,
-   "full_years": 18,
-   "mean_full": 462,
-   "max": [
-    "2010-09-27",
-    377.6
+   "series_from": "2007-10-16",
+   "valid_days": 6910,
+   "partial_days": 208,
+   "full_years": 13,
+   "mean_mm": 464,
+   "mean_clean_mm": 464,
+   "extremes": [
+    {
+     "date": "2010-09-27",
+     "mm": 377.6,
+     "class": "aislado",
+     "neighbor": "Beazley 20,4 a 22 km"
+    },
+    {
+     "date": "2017-04-01",
+     "mm": 121.9,
+     "class": "respaldado",
+     "neighbor": "Alto Pelado 44,9 a 26 km"
+    }
    ]
   },
   "44": {
-   "first": "2007-11-30",
-   "last": "2026-12-01",
-   "n": 6347,
-   "missing_since_first": 595,
-   "full_years": 12,
-   "mean_full": 476,
-   "max": [
-    "2017-03-29",
-    162.3
+   "series_from": "2007-11-30",
+   "valid_days": 6347,
+   "partial_days": 486,
+   "full_years": 8,
+   "mean_mm": 509,
+   "mean_clean_mm": 473,
+   "extremes": [
+    {
+     "date": "2013-01-10",
+     "mm": 124.7,
+     "class": "aislado",
+     "neighbor": "Bajada Nueva 0 a 45 km"
+    },
+    {
+     "date": "2013-01-11",
+     "mm": 156.9,
+     "class": "aislado",
+     "neighbor": "Bajada Nueva 1,3 a 45 km"
+    },
+    {
+     "date": "2017-03-29",
+     "mm": 162.3,
+     "class": "respaldado",
+     "neighbor": "Bajada Nueva 77,9 a 45 km"
+    }
    ]
   },
   "45": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6943,
-   "missing_since_first": 44,
-   "full_years": 18,
-   "mean_full": 734,
-   "max": [
-    "2009-12-23",
-    116.5
+   "series_from": "2007-12-07",
+   "valid_days": 6898,
+   "partial_days": 139,
+   "full_years": 14,
+   "mean_mm": 715,
+   "mean_clean_mm": 715,
+   "extremes": [
+    {
+     "date": "2008-12-23",
+     "mm": 100.3,
+     "class": "aislado",
+     "neighbor": "Villa Gral. Roca 17,9 a 39 km"
+    },
+    {
+     "date": "2009-12-23",
+     "mm": 116.5,
+     "class": "respaldado",
+     "neighbor": "El Amago 68,9 a 17 km"
+    },
+    {
+     "date": "2016-01-03",
+     "mm": 116.1,
+     "class": "respaldado",
+     "neighbor": "San Francisco 125,9 a 30 km"
+    }
    ]
   },
   "46": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6493,
-   "missing_since_first": 494,
-   "full_years": 14,
-   "mean_full": 576,
-   "max": [
-    "2014-02-04",
-    103.6
+   "series_from": "2011-05-23",
+   "valid_days": 5652,
+   "partial_days": 125,
+   "full_years": 12,
+   "mean_mm": 568,
+   "mean_clean_mm": 568,
+   "extremes": [
+    {
+     "date": "2014-02-04",
+     "mm": 103.6,
+     "class": "respaldado",
+     "neighbor": "La Punta 61,5 a 23 km"
+    }
    ]
   },
   "47": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6324,
-   "missing_since_first": 663,
-   "full_years": 13,
-   "mean_full": 801,
-   "max": [
-    "2020-03-25",
-    147
+   "series_from": "2012-03-01",
+   "valid_days": 5380,
+   "partial_days": 59,
+   "full_years": 12,
+   "mean_mm": 808,
+   "mean_clean_mm": 808,
+   "extremes": [
+    {
+     "date": "2020-03-25",
+     "mm": 147.0,
+     "class": "respaldado",
+     "neighbor": "Estancia Grande 91,3 a 12 km"
+    }
    ]
   },
   "48": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6408,
-   "missing_since_first": 579,
-   "full_years": 12,
-   "mean_full": 889,
-   "max": [
-    "2023-03-22",
-    267.2
+   "series_from": "2012-02-24",
+   "valid_days": 5259,
+   "partial_days": 142,
+   "full_years": 10,
+   "mean_mm": 915,
+   "mean_clean_mm": 915,
+   "extremes": [
+    {
+     "date": "2023-03-22",
+     "mm": 267.2,
+     "class": "respaldado",
+     "neighbor": "Merlo 264,2 a 5 km"
+    }
    ]
   },
   "49": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6486,
-   "missing_since_first": 501,
-   "full_years": 13,
-   "mean_full": 658,
-   "max": [
-    "2022-01-22",
-    117.9
+   "series_from": "2011-12-27",
+   "valid_days": 5244,
+   "partial_days": 167,
+   "full_years": 7,
+   "mean_mm": 658,
+   "mean_clean_mm": 658,
+   "extremes": [
+    {
+     "date": "2022-01-22",
+     "mm": 117.9,
+     "class": "respaldado",
+     "neighbor": "AgroZAL 103 a 21 km"
+    }
    ]
   },
   "50": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6611,
-   "missing_since_first": 376,
-   "full_years": 14,
-   "mean_full": 334,
-   "max": [
-    "2021-01-02",
-    85.3
-   ]
+   "series_from": "2012-01-26",
+   "valid_days": 5383,
+   "partial_days": 133,
+   "full_years": 11,
+   "mean_mm": 364,
+   "mean_clean_mm": 364,
+   "extremes": []
   },
   "51": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6342,
-   "missing_since_first": 645,
-   "full_years": 13,
-   "mean_full": 751,
-   "max": [
-    "2021-01-28",
-    84.5
-   ]
+   "series_from": "2012-05-10",
+   "valid_days": 5309,
+   "partial_days": 41,
+   "full_years": 12,
+   "mean_mm": 749,
+   "mean_clean_mm": 749,
+   "extremes": []
   },
   "52": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6480,
-   "missing_since_first": 507,
-   "full_years": 14,
-   "mean_full": 566,
-   "max": [
-    "2026-03-05",
-    106.9
+   "series_from": "2012-01-17",
+   "valid_days": 5378,
+   "partial_days": 241,
+   "full_years": 9,
+   "mean_mm": 610,
+   "mean_clean_mm": 610,
+   "extremes": [
+    {
+     "date": "2026-03-05",
+     "mm": 106.9,
+     "class": "aislado",
+     "neighbor": "La Angelina 21,5 a 21 km"
+    }
    ]
   },
   "53": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6228,
-   "missing_since_first": 759,
-   "full_years": 10,
-   "mean_full": 626,
-   "max": [
-    "2023-01-27",
-    178.4
+   "series_from": "2012-02-16",
+   "valid_days": 5129,
+   "partial_days": 50,
+   "full_years": 9,
+   "mean_mm": 625,
+   "mean_clean_mm": 625,
+   "extremes": [
+    {
+     "date": "2015-03-01",
+     "mm": 178.3,
+     "class": "respaldado",
+     "neighbor": "San Francisco 130,4 a 30 km"
+    },
+    {
+     "date": "2017-01-08",
+     "mm": 106.2,
+     "class": "respaldado",
+     "neighbor": "San Miguel 50,4 a 30 km"
+    },
+    {
+     "date": "2023-01-27",
+     "mm": 178.4,
+     "class": "respaldado",
+     "neighbor": "Villa de Praga 87,6 a 30 km"
+    }
    ]
   },
   "54": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6553,
-   "missing_since_first": 434,
-   "full_years": 12,
-   "mean_full": 489,
-   "max": [
-    "2019-04-15",
-    104
+   "series_from": "2012-01-18",
+   "valid_days": 5201,
+   "partial_days": 45,
+   "full_years": 10,
+   "mean_mm": 479,
+   "mean_clean_mm": 479,
+   "extremes": [
+    {
+     "date": "2019-04-15",
+     "mm": 104.0,
+     "class": "respaldado",
+     "neighbor": "Alto Pelado 36,7 a 41 km"
+    }
    ]
   },
   "55": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6221,
-   "missing_since_first": 766,
+   "series_from": "2012-04-11",
+   "valid_days": 5140,
+   "partial_days": 76,
    "full_years": 11,
-   "mean_full": 721,
-   "max": [
-    "2020-03-25",
-    91.3
-   ]
+   "mean_mm": 721,
+   "mean_clean_mm": 721,
+   "extremes": []
   },
   "56": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 6353,
-   "missing_since_first": 634,
-   "full_years": 12,
-   "mean_full": 672,
-   "max": [
-    "2015-02-03",
-    100.8
+   "series_from": "2011-11-30",
+   "valid_days": 5349,
+   "partial_days": 57,
+   "full_years": 11,
+   "mean_mm": 642,
+   "mean_clean_mm": 642,
+   "extremes": [
+    {
+     "date": "2015-02-03",
+     "mm": 100.8,
+     "class": "respaldado",
+     "neighbor": "Potrero de los Funes 69,8 a 4 km"
+    }
    ]
   },
   "58": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 5806,
-   "missing_since_first": 1181,
-   "full_years": 10,
-   "mean_full": 619,
-   "max": [
-    "2026-11-25",
-    70.3
-   ]
+   "series_from": "2015-08-25",
+   "valid_days": 4111,
+   "partial_days": 84,
+   "full_years": 9,
+   "mean_mm": 598,
+   "mean_clean_mm": 598,
+   "extremes": []
   },
   "59": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 5892,
-   "missing_since_first": 1095,
+   "series_from": "2015-06-02",
+   "valid_days": 4188,
+   "partial_days": 46,
    "full_years": 10,
-   "mean_full": 688,
-   "max": [
-    "2024-02-12",
-    139.2
+   "mean_mm": 688,
+   "mean_clean_mm": 688,
+   "extremes": [
+    {
+     "date": "2020-01-12",
+     "mm": 100.2,
+     "class": "respaldado",
+     "neighbor": "Santa Rosa 79,7 a 5 km"
+    },
+    {
+     "date": "2024-02-12",
+     "mm": 139.2,
+     "class": "respaldado",
+     "neighbor": "Lafinur 75,7 a 39 km"
+    }
    ]
   },
   "60": {
-   "first": "2007-10-16",
-   "last": "2026-12-01",
-   "n": 5750,
-   "missing_since_first": 1237,
+   "series_from": "2016-11-09",
+   "valid_days": 3670,
+   "partial_days": 32,
    "full_years": 9,
-   "mean_full": 603,
-   "max": [
-    "2022-01-22",
-    78.3
-   ]
+   "mean_mm": 603,
+   "mean_clean_mm": 603,
+   "extremes": []
   },
   "85": {
-   "first": "2019-03-18",
-   "last": "2026-12-01",
-   "n": 2812,
-   "missing_since_first": 4,
+   "series_from": "2019-03-18",
+   "valid_days": 2812,
+   "partial_days": 35,
    "full_years": 6,
-   "mean_full": 500,
-   "max": [
-    "2025-02-25",
-    136.1
+   "mean_mm": 500,
+   "mean_clean_mm": 500,
+   "extremes": [
+    {
+     "date": "2025-02-25",
+     "mm": 136.1,
+     "class": "respaldado",
+     "neighbor": "Las Chacras 66,4 a 9 km"
+    }
    ]
   },
   "86": {
-   "first": "2018-11-29",
-   "last": "2026-12-01",
-   "n": 2772,
-   "missing_since_first": 153,
+   "series_from": "2018-11-29",
+   "valid_days": 2772,
+   "partial_days": 36,
    "full_years": 6,
-   "mean_full": 386,
-   "max": [
-    "2026-04-08",
-    101.6
+   "mean_mm": 386,
+   "mean_clean_mm": 386,
+   "extremes": [
+    {
+     "date": "2026-04-08",
+     "mm": 101.6,
+     "class": "aislado",
+     "neighbor": "Zanjitas 0 a 36 km"
+    }
    ]
   },
   "87": {
-   "first": "2019-12-10",
-   "last": "2026-12-01",
-   "n": 2548,
-   "missing_since_first": 1,
+   "series_from": "2019-12-10",
+   "valid_days": 2548,
+   "partial_days": 14,
    "full_years": 6,
-   "mean_full": 748,
-   "max": [
-    "2021-12-08",
-    120.1
+   "mean_mm": 748,
+   "mean_clean_mm": 728,
+   "extremes": [
+    {
+     "date": "2021-11-10",
+     "mm": 108.4,
+     "class": "respaldado",
+     "neighbor": "El Trapiche 44,8 a 5 km"
+    },
+    {
+     "date": "2021-12-08",
+     "mm": 120.1,
+     "class": "aislado",
+     "neighbor": "El Trapiche 32 a 5 km"
+    }
    ]
   },
   "88": {
-   "first": "2021-04-22",
-   "last": "2026-12-01",
-   "n": 2049,
-   "missing_since_first": 1,
+   "series_from": "2021-04-22",
+   "valid_days": 2049,
+   "partial_days": 23,
    "full_years": 4,
-   "mean_full": 559,
-   "max": [
-    "2022-01-22",
-    103
+   "mean_mm": 559,
+   "mean_clean_mm": 559,
+   "extremes": [
+    {
+     "date": "2022-01-22",
+     "mm": 103.0,
+     "class": "respaldado",
+     "neighbor": "Villa Reynolds 78,3 a 9 km"
+    }
    ]
   },
   "89": {
-   "first": "2025-09-02",
-   "last": "2026-11-30",
-   "n": 232,
-   "missing_since_first": 224,
+   "series_from": "2025-09-02",
+   "valid_days": 232,
+   "partial_days": 35,
    "full_years": 0,
-   "mean_full": null,
-   "max": [
-    "2026-03-05",
-    86.6
-   ]
+   "mean_mm": null,
+   "mean_clean_mm": null,
+   "extremes": []
   }
  }
 }

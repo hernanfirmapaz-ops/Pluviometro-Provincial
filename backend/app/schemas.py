@@ -272,12 +272,20 @@ class DepartmentSummariesOut(BaseModel):
     departments: list[DepartmentSummaryOut]
 
 
+class RemDayOut(DayOut):
+    coverage_hours: int | None = None   # horas registradas por la estación ese día (24 = completo)
+    quality_flag: str | None = None     # PARCIAL (<20 h: el total puede quedar corto) | AISLADO (≥100 mm sin respaldo)
+
+
 class RemStationOut(BaseModel):
     external_id: str
     name: str
     lat: float
     lon: float
+    elevation_m: int | None = None
     department_name: str | None
+    partial_days: int = 0
+    isolated_days: int = 0
     active: bool
     day_mm: Decimal | None          # lluvia del último día; None = sin dato (nunca 0)
     period_mm: Decimal | None       # acumulado del período sobre días con dato; None si no hubo ninguno
@@ -286,8 +294,10 @@ class RemStationOut(BaseModel):
     last_data_date: date | None
     series_from: date | None
     portal_series_from: date | None = None   # inicio de la serie en el portal de la ULP
-    mean_annual_mm: int | None = None        # media de los años completos (≥350 días) hasta 2025; None si hay valores imposibles
+    mean_annual_mm: int | None = None        # media de años completos (≥350 días de ≥20 h), sin imposibles ni aislados
     full_years: int | None = None
+    partial_days_history: int | None = None
+    isolated_extremes: int | None = None
 
 
 class RemStationsOut(BaseModel):

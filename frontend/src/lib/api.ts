@@ -175,7 +175,9 @@ export type RemRun = { started_at: string; date_from: string; date_to: string; s
 export type RemStation = { external_id: string; name: string; lat: number; lon: number; department_name: string | null;
   active: boolean; day_mm: string | null; period_mm: string | null; days_with_data: number; days_in_period: number;
   last_data_date: string | null; series_from: string | null; portal_series_from: string | null;
-  mean_annual_mm: number | null; full_years: number | null };
+  mean_annual_mm: number | null; full_years: number | null; elevation_m: number | null;
+  partial_days: number; isolated_days: number; partial_days_history: number | null; isolated_extremes: number | null };
+export type RemDay = Day & { coverage_hours: number | null; quality_flag: "PARCIAL" | "AISLADO" | null };
 export type RemStations = { provider: string; attribution: string; date_from: string; date_to: string;
   last_import_at: string | null; stations: RemStation[] };
 
@@ -187,5 +189,5 @@ export const publicApi = {
   departments: (f: string, t: string) =>
     req<{ note: string; departments: DepartmentSummary[] }>(`/public/department-summary?from=${f}&to=${t}`),
   rem: (days: number) => req<RemStations>(`/public/rem/stations?days=${days}`),
-  remDaily: (id: string, f: string, t: string) => req<Day[]>(`/public/rem/stations/${id}/daily?from=${f}&to=${t}`),
+  remDaily: (id: string, f: string, t: string) => req<RemDay[]>(`/public/rem/stations/${id}/daily?from=${f}&to=${t}`),
 };
