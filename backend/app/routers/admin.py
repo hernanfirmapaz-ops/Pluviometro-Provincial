@@ -33,7 +33,7 @@ def stats(_: User = Depends(admin_user), db: Session = Depends(get_db)):
     }
 
 
-ADMIN_COLUMNS = ["observation_date", "rainfall_mm", "measurement_status", "validation_status", "pluviometer_id",
+ADMIN_COLUMNS = ["observation_date", "rainfall_mm", "measurement_status", "reading_qualifier", "instrument", "validation_status", "pluviometer_id",
                  "pluviometer_code", "pluviometer_name", "establishment_name", "contributor", "latitude", "longitude",
                  "location_source", "location_accuracy_m", "visibility", "gauge_status", "observed_at", "recorded_at",
                  "source_type", "comment"]
@@ -54,11 +54,14 @@ def all_observations(date_from: date = Query(alias="from"), date_to: date = Quer
          .order_by(RainObservation.observation_date, Gauge.code))
     buf = io.StringIO()
     buf.write(f"# red=Pluviómetro Provincial de San Luis; periodo={date_from}/{date_to}; unidad=mm; "
-              f"coordenadas=WGS84 exactas (uso interno); dias_sin_fila=sin medición\n")
+              f"coordenadas=WGS84 exactas (uso interno); dias_sin_fila=sin medición; "
+              f"REPORTED_*=reporte sin medición (sin mm); OVERFLOW=al menos; TRACE=llovió <1 mm\n")
     w = csv.writer(buf)
     w.writerow(ADMIN_COLUMNS)
     for o, g, e, u in db.execute(q):
-        w.writerow([o.observation_date.isoformat(), f"{o.rainfall_mm:.2f}", o.measurement_status, o.validation_status,
+        mm = "" if o.measurement_status in ("REPORTED_RAIN", "REPORTED_DRY") else f"{o.rainfall_mm:.2f}"
+        w.writerow([o.observation_date.isoformat(), mm, o.measurement_status, o.reading_qualifier or "", g.instrument,
+                    o.validation_status,
                     g.id, g.code, g.name, e.name, u.display_name, g.lat, g.lon, g.location_source,
                     g.location_accuracy_m if g.location_accuracy_m is not None else "", g.visibility, g.status,
                     o.observed_at.isoformat() if o.observed_at else "", o.recorded_at.isoformat(), o.source_type,

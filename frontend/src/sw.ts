@@ -28,7 +28,9 @@ async function post(base: string, token: string, p: Pending) {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ gauge_id: p.gauge_id, observation_date: p.observation_date, rainfall_mm: p.rainfall_mm,
-      comment: p.comment, client_operation_id: p.client_operation_id, confirm_extreme: p.confirm_extreme }),
+      comment: p.comment, client_operation_id: p.client_operation_id, confirm_extreme: p.confirm_extreme,
+      ...(p.measurement_status ? { measurement_status: p.measurement_status } : {}),
+      ...(p.reading_qualifier ? { reading_qualifier: p.reading_qualifier } : {}) }),
   });
 }
 

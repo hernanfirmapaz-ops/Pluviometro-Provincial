@@ -58,6 +58,7 @@ export function cumulative(days: Day[]) {
 export const BREAKS = [0.1, 5, 15, 30, 60];
 export function rainClass(d: Day): number {
   if (d.status === "MISSING" || d.status === "REJECTED" || d.rainfall_mm === null) return -1;
+  if (d.qualifier === "TRACE") return 1;   // llovió menos de lo medible: día de lluvia
   const v = Number(d.rainfall_mm);
   let i = 0; while (i < BREAKS.length && v >= BREAKS[i]) i++;
   return i;

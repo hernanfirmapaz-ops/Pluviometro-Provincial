@@ -9,8 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..domain.rain import (MeasurementStatus, RainValueError, calendar, check_coherence, is_extreme,
-                           status_for, summarize)
+from ..domain.rain import (REPORTED, MeasurementStatus, RainValueError, calendar, check_coherence, day_value,
+                           is_extreme, status_for, summarize)
 from ..models import Gauge, ObservationRevision, RainObservation, User
 from ..schemas import (CorrectionIn, DayOut, MonthOut, ObservationIn, ObservationOut, RejectIn, RevisionOut,
                        SummaryOut)
@@ -22,7 +22,8 @@ router = APIRouter(tags=["mediciones y análisis"])
 
 def _payload(o: RainObservation) -> dict:
     return {"observation_date": o.observation_date.isoformat(), "rainfall_mm": str(o.rainfall_mm),
-            "measurement_status": o.measurement_status, "validation_status": o.validation_status,
+            "measurement_status": o.measurement_status, "reading_qualifier": o.reading_qualifier,
+            "validation_status": o.validation_status,
             "comment": o.comment, "observed_at": o.observed_at.isoformat() if o.observed_at else None}
 
 
@@ -45,7 +46,7 @@ def owned_observation(db: Session, user: User, obs_id: uuid.UUID) -> RainObserva
                         409: {"description": "Ya hay medición para ese pluviómetro y día"},
                         422: {"description": "Valor extremo sin confirmar o incoherente"}})
 def create_observation(body: ObservationIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    owned_gauge(db, user, body.gauge_id)
+    g = owned_gauge(db, user, body.gauge_id)
 
     # Idempotencia: el mismo client_operation_id devuelve la misma medición, sin duplicar.
     if body.client_operation_id:
@@ -56,9 +57,13 @@ def create_observation(body: ObservationIn, user: User = Depends(current_user), 
                 raise HTTPException(status.HTTP_409_CONFLICT, "client_operation_id ya usado en otra operación.")
             return JSONResponse(ObservationOut.model_validate(prev).model_dump(mode="json"), status_code=200)
 
-    st = body.measurement_status or status_for(body.rainfall_mm)
+    q = body.reading_qualifier
+    st = body.measurement_status or (MeasurementStatus.RECORDED_RAIN if q == "TRACE" else status_for(body.rainfall_mm))
+    if g.instrument == "NONE" and st not in REPORTED:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            "Este punto no tiene medidor: solo se puede informar si llovió o no.")
     try:
-        check_coherence(st, body.rainfall_mm)
+        check_coherence(st, body.rainfall_mm, q)
     except RainValueError as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(e))
     if is_extreme(body.rainfall_mm) and not body.confirm_extreme:
@@ -75,7 +80,8 @@ def create_observation(body: ObservationIn, user: User = Depends(current_user), 
             "existing": ObservationOut.model_validate(existing).model_dump(mode="json")})
 
     o = RainObservation(gauge_id=body.gauge_id, observation_date=body.observation_date,
-                        rainfall_mm=body.rainfall_mm, measurement_status=st.value, observed_at=body.observed_at,
+                        rainfall_mm=body.rainfall_mm, measurement_status=st.value, reading_qualifier=q,
+                        observed_at=body.observed_at,
                         recorded_by_user_id=user.id, comment=body.comment,
                         client_operation_id=body.client_operation_id,
                         validation_status="PENDING_REVIEW" if st == MeasurementStatus.PENDING_REVIEW else "UNVALIDATED")
@@ -98,9 +104,19 @@ def correct_observation(obs_id: uuid.UUID, body: CorrectionIn, user: User = Depe
     if is_extreme(body.rainfall_mm) and not body.confirm_extreme:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
                             {"code": "EXTREME_VALUE", "message": "Valor muy alto. Confirmá que es correcto."})
+    q = body.reading_qualifier
+    st = MeasurementStatus.RECORDED_RAIN if q == "TRACE" else status_for(body.rainfall_mm)
+    g = db.get(Gauge, o.gauge_id)
+    if g.instrument == "NONE":
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Este punto no tiene medidor: no lleva milímetros.")
+    try:
+        check_coherence(st, body.rainfall_mm, q)
+    except RainValueError as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(e))
     prev = _payload(o)
     o.rainfall_mm = body.rainfall_mm
-    o.measurement_status = status_for(body.rainfall_mm).value
+    o.measurement_status = st.value
+    o.reading_qualifier = q
     o.validation_status = "UNVALIDATED"
     if body.comment is not None:
         o.comment = body.comment
@@ -154,9 +170,11 @@ def gauge_daily(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date
                 user: User = Depends(current_user), db: Session = Depends(get_db)):
     owned_gauge(db, user, gauge_id)
     _check_range(date_from, date_to)
-    rows = {o.observation_date: (MeasurementStatus(o.measurement_status), o.rainfall_mm)
-            for o in _rows(db, gauge_id, date_from, date_to)}
-    return [DayOut(date=d.day, status=d.status, rainfall_mm=d.mm) for d in calendar(date_from, date_to, rows)]
+    obs = {o.observation_date: o for o in _rows(db, gauge_id, date_from, date_to)}
+    rows = {k: day_value(MeasurementStatus(o.measurement_status), o.rainfall_mm) for k, o in obs.items()}
+    return [DayOut(date=d.day, status=d.status, rainfall_mm=d.mm,
+                   qualifier=obs[d.day].reading_qualifier if d.day in obs else None)
+            for d in calendar(date_from, date_to, rows)]
 
 
 @router.get("/analytics/gauge/{gauge_id}/summary", response_model=SummaryOut)
@@ -164,7 +182,7 @@ def gauge_summary(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), da
                   user: User = Depends(current_user), db: Session = Depends(get_db)):
     owned_gauge(db, user, gauge_id)
     _check_range(date_from, date_to)
-    rows = {o.observation_date: (MeasurementStatus(o.measurement_status), o.rainfall_mm)
+    rows = {o.observation_date: day_value(MeasurementStatus(o.measurement_status), o.rainfall_mm)
             for o in _rows(db, gauge_id, date_from, date_to)}
     s = summarize(calendar(date_from, date_to, rows))
     return SummaryOut(gauge_id=gauge_id, date_from=date_from, date_to=date_to, label=s.label, **s.__dict__)
@@ -176,7 +194,7 @@ def gauge_monthly(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), da
     """Acumulado observado por mes, con cobertura. Un mes incompleto se marca: no comparar como si fuera completo."""
     owned_gauge(db, user, gauge_id)
     _check_range(date_from, date_to)
-    rows = {o.observation_date: (MeasurementStatus(o.measurement_status), o.rainfall_mm)
+    rows = {o.observation_date: day_value(MeasurementStatus(o.measurement_status), o.rainfall_mm)
             for o in _rows(db, gauge_id, date_from, date_to)}
     by_month: dict[str, list] = {}
     for d in calendar(date_from, date_to, rows):
@@ -191,7 +209,7 @@ def gauge_monthly(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), da
     return out
 
 
-CSV_COLUMNS = ["observation_date", "rainfall_mm", "measurement_status", "pluviometer_id", "pluviometer_code",
+CSV_COLUMNS = ["observation_date", "rainfall_mm", "measurement_status", "reading_qualifier", "instrument", "pluviometer_id", "pluviometer_code",
                "pluviometer_name", "establishment_name", "latitude", "longitude", "observed_at", "recorded_at",
                "source_type", "validation_status", "comment"]
 
@@ -207,10 +225,11 @@ def export_csv(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date_
     buf.write(f"# pluviometro={g.code}; periodo={date_from}/{date_to}; zona_horaria={g.timezone}; unidad=mm\n")
     w = csv.writer(buf)
     w.writerow(CSV_COLUMNS)
-    for d in calendar(date_from, date_to, {k: (MeasurementStatus(v.measurement_status), v.rainfall_mm)
+    for d in calendar(date_from, date_to, {k: day_value(MeasurementStatus(v.measurement_status), v.rainfall_mm)
                                            for k, v in by_day.items()}):
         o = by_day.get(d.day)
-        w.writerow([d.day.isoformat(), "" if o is None else f"{o.rainfall_mm:.2f}", d.status.value, g.id, g.code,
+        w.writerow([d.day.isoformat(), "" if d.mm is None else f"{d.mm:.2f}", d.status.value,
+                    (o.reading_qualifier or "") if o else "", g.instrument, g.id, g.code,
                     g.name, g.establishment.name, g.lat, g.lon,
                     o.observed_at.isoformat() if o and o.observed_at else "",
                     o.recorded_at.isoformat() if o else "", o.source_type if o else "",

@@ -64,7 +64,7 @@ with sync_playwright() as p:
     pg.goto(URL + "/#mapa"); pg.click("text=Ingresar o registrarme")
     pg.fill("input[autocomplete=name]", "Hernán DEMO"); email = f"{tag}-rem@ejemplo.com.ar"
     pg.fill("input[type=email]", email); pg.fill("input[type=password]", "clave-segura-9")
-    pg.click("text=Crear cuenta y entrar"); pg.wait_for_selector("text=Agregar pluviómetro")
+    pg.click("text=Crear cuenta y entrar"); pg.wait_for_selector("text=Agregar punto de medición")
     subprocess.run([sys.executable, "-m", "app.cli", "make-admin", email], cwd=BACKEND, check=True, env=os.environ)
     pg.reload(); pg.click("header >> text=Admin"); pg.wait_for_selector("text=Red oficial REM (ULP)")
     csv = '"Fecha";"Precipitación";"Temp Max";"Temp Min";"Temp Med"\r\n03/01/2001 00:00:00;4.50;30.00;12.00;20.00\r\n04/01/2001 00:00:00;;;;\r\n'  # formato real del portal

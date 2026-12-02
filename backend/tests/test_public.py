@@ -50,7 +50,7 @@ def test_mapa_publico_sin_login_y_sin_datos_privados(client):
     assert (g["lat"], g["lon"]) != (-33.67891, -65.45678)
     assert km_between(-33.67891, -65.45678, g["lat"], g["lon"]) < 2.5
     assert g["day_status"] == "RECORDED_RAIN" and g["day_mm"] == "12.50"
-    assert g["d7"] == {"total_mm": "12.50", "days_with_data": 2, "days_in_period": 7}
+    assert g["d7"] == {"total_mm": "12.50", "days_with_data": 2, "days_in_period": 7, "at_least": False, "days_reported_rain": 0}
     assert g["d30"]["total_mm"] == "42.50" and g["d30"]["days_with_data"] == 3
     texto = r.text
     for secreto in ["Juan", "prod@", "-33.67891", "-65.45678", "99.00"]:

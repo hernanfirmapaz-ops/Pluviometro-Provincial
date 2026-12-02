@@ -1,3 +1,4 @@
+import { instrumentLabel, INSTRUMENTS } from "../lib/reading";
 import { FormEvent, useEffect, useState } from "react";
 import MapPicker, { Pos } from "../components/MapPicker";
 import { api, Gauge, isNetworkError } from "../lib/api";
@@ -17,13 +18,13 @@ export default function Gauges({ online, onNew }: { online: boolean; onNew: () =
       <div className="row between"><h1>Pluviómetros</h1>
         <button onClick={onNew} disabled={!online}>+ Agregar</button></div>
       {!online && <p className="warn">Sin conexión: podés ver la lista, pero agregar o editar necesita señal.</p>}
-      {list === null ? <p className="mut">Cargando…</p> : !list.length ? <p>No tenés pluviómetros todavía.</p> : (
+      {list === null ? <p className="mut">Cargando…</p> : !list.length ? <p>No tenés puntos de medición todavía.</p> : (
         <div className="glist">
           {list.map((g) => (
             <article key={g.id} className="card gcard">
               <div className="row between">
                 <div><h2>{g.name} <span className="mut">· {g.code}</span></h2>
-                  <p className="mut">{g.establishment_name}</p></div>
+                  <p className="mut">{g.establishment_name} · {instrumentLabel(g.instrument)}{g.instrument === "CONTAINER" ? ` (boca ${g.orifice_diameter_cm} cm)` : ""}</p></div>
                 <div className="badges"><span className={"badge s-" + g.status}>{STATUS[g.status] ?? g.status}</span>
                   <span className={"badge " + (g.visibility === "PUBLIC_APPROX" ? "v-pub" : "")}>{g.visibility === "PUBLIC_APPROX" ? "En el mapa" : "Privado"}</span></div>
               </div>
@@ -46,6 +47,8 @@ function EditGauge({ g, onDone }: { g: Gauge; onDone: () => void }) {
   const [share, setShare] = useState(g.visibility === "PUBLIC_APPROX");
   const [pos, setPos] = useState<Pos>({ lat: g.lat, lon: g.lon, src: g.location_source as Pos["src"] });
   const [moved, setMoved] = useState(false);
+  const [instrument, setInstrument] = useState(g.instrument);
+  const [diam, setDiam] = useState(g.orifice_diameter_cm ?? "");
   const [msg, setMsg] = useState("");
 
   async function save(e: FormEvent) {
@@ -56,6 +59,8 @@ function EditGauge({ g, onDone }: { g: Gauge; onDone: () => void }) {
     if (status !== g.status) body.status = status;
     if (notes !== (g.notes ?? "")) body.notes = notes || null;
     if (share !== (g.visibility === "PUBLIC_APPROX")) body.visibility = share ? "PUBLIC_APPROX" : "PRIVATE";
+    if (instrument !== g.instrument) body.instrument = instrument;
+    if (instrument === "CONTAINER" && String(diam) !== String(g.orifice_diameter_cm ?? "")) body.orifice_diameter_cm = Number(String(diam).replace(",", "."));
     if (moved) Object.assign(body, { lat: pos.lat, lon: pos.lon, location_source: pos.src,
       location_accuracy_m: pos.acc ? Math.round(pos.acc) : null });
     if (!Object.keys(body).length) { onDone(); return; }
@@ -65,12 +70,15 @@ function EditGauge({ g, onDone }: { g: Gauge; onDone: () => void }) {
 
   return (
     <main className="wrap">
-      <h1>Editar pluviómetro</h1>
+      <h1>Editar punto de medición</h1>
       <form className="card" onSubmit={save}>
         <label>Nombre<input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} /></label>
         <label>Código<input value={code} onChange={(e) => setCode(e.target.value)} required maxLength={40} /></label>
         <label>Estado<select value={status} onChange={(e) => setStatus(e.target.value)}>
           {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label>Mide con<select value={instrument} onChange={(e) => setInstrument(e.target.value as Gauge["instrument"])}>
+          {INSTRUMENTS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
+        {instrument === "CONTAINER" && <label>Ancho de la boca (cm)<input inputMode="decimal" value={diam} onChange={(e) => setDiam(e.target.value)} required /></label>}
         <label>Observaciones<input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej.: entre árboles, a 2 m del molino" /></label>
         <label className="check"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
           <span>Compartir en el mapa de lluvias de la red (establecimiento y ubicación aproximada ±2 km). Si lo desactivás, deja de verse en el mapa; tus datos no se borran.</span></label>

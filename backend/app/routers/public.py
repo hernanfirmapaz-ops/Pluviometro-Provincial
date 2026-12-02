@@ -19,7 +19,7 @@ import json
 
 from ..domain.privacy import approx_location
 from ..domain.territory import SHORT, label_point
-from ..domain.rain import MeasurementStatus, calendar, summarize, summarize_stations
+from ..domain.rain import REPORTED, MeasurementStatus, calendar, day_value, summarize, summarize_stations
 from ..models import Gauge, RainObservation, Territory
 from ..schemas import (DayOut, DepartmentSummariesOut, DepartmentSummaryOut, NetworkSummaryOut, Period, PublicGaugeOut,
                        TerritoriesOut, TerritoryOut)
@@ -38,20 +38,26 @@ def _public_gauges(db: Session) -> list[Gauge]:
                       .where(Gauge.visibility == "PUBLIC_APPROX", Gauge.status.in_(PUBLIC_STATUSES))).all()
 
 
-def _rows_by_gauge(db: Session, ids: list[uuid.UUID], d1: date, d2: date):
-    out: dict[uuid.UUID, dict[date, tuple[MeasurementStatus, Decimal]]] = defaultdict(dict)
+def _rows_by_gauge(db: Session, ids: list[uuid.UUID], d1: date, d2: date, quals: dict | None = None):
+    out: dict[uuid.UUID, dict[date, tuple[MeasurementStatus, Decimal | None]]] = defaultdict(dict)
     if not ids:
         return out
     for o in db.scalars(select(RainObservation).where(RainObservation.gauge_id.in_(ids),
                                                       RainObservation.observation_date.between(d1, d2))):
-        out[o.gauge_id][o.observation_date] = (MeasurementStatus(o.measurement_status), o.rainfall_mm)
+        out[o.gauge_id][o.observation_date] = day_value(MeasurementStatus(o.measurement_status), o.rainfall_mm)
+        if quals is not None and o.reading_qualifier:
+            quals.setdefault(o.gauge_id, {})[o.observation_date] = o.reading_qualifier
     return out
 
 
-def _period(rows, d1: date, d2: date) -> Period:
-    s = summarize(calendar(d1, d2, rows))
+def _period(rows, d1: date, d2: date, quals: dict | None = None) -> Period:
+    days = calendar(d1, d2, rows)
+    s = summarize(days)
+    q = quals or {}
     return Period(total_mm=s.total_observed_mm if s.days_with_data else None,
-                  days_with_data=s.days_with_data, days_in_period=s.days_in_period)
+                  days_with_data=s.days_with_data, days_in_period=s.days_in_period,
+                  at_least=any(q.get(d.day) == "OVERFLOW" for d in days),
+                  days_reported_rain=sum(1 for d in days if d.status == MeasurementStatus.REPORTED_RAIN))
 
 
 @router.get("/gauges", response_model=list[PublicGaugeOut])
@@ -62,7 +68,8 @@ def public_gauges(on: date | None = Query(default=None, description="Día de ref
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "La fecha no puede ser futura.")
     gauges = _public_gauges(db)
     ids = [g.id for g in gauges]
-    rows = _rows_by_gauge(db, ids, ref - timedelta(days=29), ref)
+    quals: dict = {}
+    rows = _rows_by_gauge(db, ids, ref - timedelta(days=29), ref, quals)
     last = {}
     if ids:
         sub = (select(RainObservation.gauge_id, func.max(RainObservation.observation_date).label("d"))
@@ -77,18 +84,21 @@ def public_gauges(on: date | None = Query(default=None, description="Día de ref
     for g in gauges:
         r = rows.get(g.id, {})
         day = calendar(ref, ref, r)[0]
-        if day.status not in (MeasurementStatus.RECORDED_RAIN, MeasurementStatus.RECORDED_ZERO, MeasurementStatus.MISSING):
+        if day.status not in (MeasurementStatus.RECORDED_RAIN, MeasurementStatus.RECORDED_ZERO, MeasurementStatus.MISSING,
+                              *REPORTED):
             day_status, day_mm = MeasurementStatus.MISSING.value, None  # rechazados/en revisión no se publican
         else:
             day_status, day_mm = day.status.value, day.mm
+        gq = quals.get(g.id, {})
         lat, lon = approx_location(g.id, g.lat, g.lon)
         lo = last.get(g.id)
         out.append(PublicGaugeOut(
             id=g.id, establishment_name=g.establishment.name, name=g.name, lat=lat, lon=lon, gauge_type=g.gauge_type,
+            instrument=g.instrument, day_qualifier=gq.get(ref) if day_status != MeasurementStatus.MISSING.value else None,
             department_id=g.territory_id, department_name=names.get(g.territory_id),
             last_observation_date=lo.observation_date if lo else None, last_rainfall_mm=lo.rainfall_mm if lo else None,
             day_status=day_status, day_mm=day_mm,
-            d7=_period(r, ref - timedelta(days=6), ref), d30=_period(r, ref - timedelta(days=29), ref)))
+            d7=_period(r, ref - timedelta(days=6), ref, gq), d30=_period(r, ref - timedelta(days=29), ref, gq)))
     return out
 
 
@@ -100,8 +110,11 @@ def public_daily(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), dat
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No encontrado.")
     if date_to < date_from or (date_to - date_from).days > 366:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Período inválido (máximo 1 año).")
-    rows = _rows_by_gauge(db, [g.id], date_from, date_to).get(g.id, {})
-    return [DayOut(date=d.day, status=d.status, rainfall_mm=d.mm) for d in calendar(date_from, date_to, rows)]
+    quals: dict = {}
+    rows = _rows_by_gauge(db, [g.id], date_from, date_to, quals).get(g.id, {})
+    q = quals.get(g.id, {})
+    return [DayOut(date=d.day, status=d.status, rainfall_mm=d.mm, qualifier=q.get(d.day))
+            for d in calendar(date_from, date_to, rows)]
 
 
 @router.get("/network-summary", response_model=NetworkSummaryOut)

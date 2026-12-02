@@ -25,9 +25,9 @@ with sync_playwright() as p:
     pg.goto(URL)
     pg.fill("input[autocomplete=name]", "Historial DEMO"); pg.fill("input[type=email]", f"hist-{uuid.uuid4().hex[:8]}@ejemplo.com.ar")
     pg.fill("input[type=password]", "clave-segura-9"); pg.click("text=Crear cuenta y entrar")
-    pg.click("text=Agregar pluviómetro")
+    pg.click("text=Agregar punto de medición")
     pg.fill("input[placeholder='Ej.: La Aguada']", "La Aguada DEMO"); pg.fill("input[placeholder='Ej.: Casco, Lote 12']", "Casco")
-    pg.locator(".map").click(position={"x": 160, "y": 140}); pg.click("text=Guardar pluviómetro")
+    pg.locator(".map").click(position={"x": 160, "y": 140}); pg.click("button:has-text('Guardar')")
     pg.wait_for_selector("text=Registrar lluvia")
     pg.evaluate("""async (serie) => {
         const h = {Authorization: 'Bearer ' + localStorage.getItem('pl_a'), 'Content-Type': 'application/json'};

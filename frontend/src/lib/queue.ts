@@ -14,6 +14,10 @@ export type Pending = {
   gauge_name: string;
   observation_date: string;
   rainfall_mm: string;
+  /** Reportes sin medición: REPORTED_RAIN / REPORTED_DRY (rainfall_mm = "0"). */
+  measurement_status?: string;
+  /** TRACE (llovió <1 mm) | OVERFLOW (rebalsó) | LIGHT/MODERATE/HEAVY (intensidad de un reporte). */
+  reading_qualifier?: string | null;
   comment: string | null;
   confirm_extreme: boolean;
   created_at: string;

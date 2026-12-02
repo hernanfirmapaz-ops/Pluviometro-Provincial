@@ -60,6 +60,8 @@ class GaugeIn(BaseModel):
     location_source: Literal["GPS", "MAP", "MANUAL"] = "MANUAL"
     location_accuracy_m: int | None = Field(default=None, ge=0)
     gauge_type: Literal["MANUAL", "IOT", "OFFICIAL", "OTHER"] = "MANUAL"
+    instrument: Literal["RAIN_GAUGE", "CAN", "CONTAINER", "NONE"] = "RAIN_GAUGE"
+    orifice_diameter_cm: Decimal | None = Field(default=None, ge=3, le=100)
     manufacturer: str | None = None
     model: str | None = None
     resolution_mm: Decimal | None = Field(default=None, gt=0, le=10)
@@ -80,6 +82,8 @@ class GaugePatch(BaseModel):
     status: Literal["ACTIVE", "INACTIVE", "MAINTENANCE", "RETIRED"] | None = None
     visibility: Literal["PRIVATE", "SHARED", "PUBLIC_APPROX"] | None = None
     notes: str | None = None
+    instrument: Literal["RAIN_GAUGE", "CAN", "CONTAINER", "NONE"] | None = None
+    orifice_diameter_cm: Decimal | None = Field(default=None, ge=3, le=100)
 
 
 class GaugeOut(BaseModel):
@@ -92,6 +96,8 @@ class GaugeOut(BaseModel):
     lon: float
     location_source: str
     gauge_type: str
+    instrument: str = "RAIN_GAUGE"
+    orifice_diameter_cm: Decimal | None = None
     status: str
     visibility: str
     day_boundary_local: time
@@ -112,6 +118,7 @@ class ObservationIn(BaseModel):
     comment: str | None = Field(default=None, max_length=2000)
     client_operation_id: uuid.UUID | None = None
     confirm_extreme: bool = False
+    reading_qualifier: Literal["TRACE", "OVERFLOW", "LIGHT", "MODERATE", "HEAVY"] | None = None
 
     @field_validator("rainfall_mm", mode="before")
     @classmethod
@@ -127,6 +134,7 @@ class CorrectionIn(BaseModel):
     reason: str = Field(min_length=3, max_length=1000)
     comment: str | None = None
     confirm_extreme: bool = False
+    reading_qualifier: Literal["TRACE", "OVERFLOW"] | None = None
 
     @field_validator("rainfall_mm", mode="before")
     @classmethod
@@ -148,6 +156,7 @@ class ObservationOut(BaseModel):
     observation_date: date
     rainfall_mm: Decimal
     measurement_status: str
+    reading_qualifier: str | None = None
     observed_at: datetime | None
     recorded_at: datetime
     source_type: str
@@ -169,7 +178,8 @@ class RevisionOut(BaseModel):
 class DayOut(BaseModel):
     date: date
     status: MeasurementStatus
-    rainfall_mm: Decimal | None  # None cuando MISSING — nunca 0
+    rainfall_mm: Decimal | None  # None cuando MISSING o reporte sin medición — nunca 0
+    qualifier: str | None = None  # TRACE | OVERFLOW ("al menos") | LIGHT | MODERATE | HEAVY
 
 
 class SummaryOut(BaseModel):
@@ -205,6 +215,8 @@ class Period(BaseModel):
     total_mm: Decimal | None = Field(description="Acumulado observado; None si no hubo ningún día con dato")
     days_with_data: int
     days_in_period: int
+    at_least: bool = False          # algún día rebalsó: el total es un mínimo
+    days_reported_rain: int = 0     # días con "llovió" sin medir (no suman mm)
 
 
 class PublicGaugeOut(BaseModel):
@@ -217,10 +229,12 @@ class PublicGaugeOut(BaseModel):
     department_id: uuid.UUID | None = None
     department_name: str | None = None
     gauge_type: str
+    instrument: str = "RAIN_GAUGE"
     last_observation_date: date | None
     last_rainfall_mm: Decimal | None
     day_status: str
     day_mm: Decimal | None
+    day_qualifier: str | None = None
     d7: Period
     d30: Period
 

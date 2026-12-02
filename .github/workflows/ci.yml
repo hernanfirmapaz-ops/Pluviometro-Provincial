@@ -78,6 +78,8 @@ jobs:
         run: pip install httpx && python e2e/test_mapa.py
       - name: Red oficial REM (tabla y capa)
         run: python e2e/test_rem.py
+      - name: Medidores caseros y avisos sin medir
+        run: python e2e/test_medidores.py
       - if: failure()
         run: cat /tmp/api.log /tmp/web.log
       - if: always()

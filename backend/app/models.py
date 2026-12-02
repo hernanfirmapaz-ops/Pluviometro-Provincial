@@ -70,6 +70,8 @@ class Gauge(Base):
     code: Mapped[str] = mapped_column(String(40))
     name: Mapped[str] = mapped_column(String(120))
     gauge_type: Mapped[str] = mapped_column(String(20), default="MANUAL")  # MANUAL|IOT|OFFICIAL|OTHER
+    instrument: Mapped[str] = mapped_column(String(20), default="RAIN_GAUGE")  # RAIN_GAUGE|CAN|CONTAINER|NONE (D44)
+    orifice_diameter_cm: Mapped[Decimal | None] = mapped_column(Numeric(5, 1))  # boca del balde/botella (CONTAINER)
     manufacturer: Mapped[str | None] = mapped_column(String(120))
     model: Mapped[str | None] = mapped_column(String(120))
     resolution_mm: Mapped[Decimal | None] = mapped_column(Numeric(4, 2))
@@ -100,6 +102,7 @@ class RainObservation(Base):
     observation_date: Mapped[date] = mapped_column(Date, index=True)
     rainfall_mm: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     measurement_status: Mapped[str] = mapped_column(String(20))
+    reading_qualifier: Mapped[str | None] = mapped_column(String(12))  # TRACE|OVERFLOW|LIGHT|MODERATE|HEAVY
     observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     recorded_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
