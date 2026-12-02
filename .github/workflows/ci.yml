@@ -1,0 +1,83 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env: {POSTGRES_USER: pluvio, POSTGRES_PASSWORD: pluvio, POSTGRES_DB: pluvio}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U pluvio" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://pluvio:pluvio@localhost:5432/pluvio
+      JWT_SECRET: ci-secret-solo-para-pruebas-automaticas-0123456789
+    defaults: {run: {working-directory: backend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements-dev.txt
+      - name: Tests de reglas y criterios de aceptación
+        run: pytest -q
+      - name: Migración contra PostgreSQL + PostGIS real
+        run: alembic upgrade head && alembic downgrade base && alembic upgrade head
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: frontend}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: npm install
+      - run: npm run build
+      - run: npm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env: {POSTGRES_USER: pluvio, POSTGRES_PASSWORD: pluvio, POSTGRES_DB: pluvio}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U pluvio" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://pluvio:pluvio@localhost:5432/pluvio
+      JWT_SECRET: ci-secret-solo-para-pruebas-automaticas-0123456789
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: API
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt playwright
+          alembic upgrade head
+          nohup uvicorn app.main:app --port 8000 > /tmp/api.log 2>&1 &
+      - name: Web (build + preview)
+        working-directory: frontend
+        run: |
+          npm install && npm run build
+          nohup npx vite preview --port 4173 > /tmp/web.log 2>&1 &
+      - run: python -m playwright install --with-deps chromium
+      - name: Prueba sin señal de punta a punta
+        run: sleep 3 && python e2e/test_offline.py
+      - name: Envío en segundo plano con la app cerrada
+        run: pip install httpx && python e2e/test_segundo_plano.py
+      - name: Historial, calendario y edición de pluviómetros
+        run: python e2e/test_historial.py
+      - name: Mapa de aportes, privacidad y administrador
+        run: pip install httpx && python e2e/test_mapa.py
+      - if: failure()
+        run: cat /tmp/api.log /tmp/web.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: capturas, path: /tmp/shots}

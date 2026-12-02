@@ -1,0 +1,115 @@
+"""Mapa de aportes: datos de pluviómetros compartidos, sin login (decisión D17–D20).
+
+Solo pluviómetros con visibilidad PUBLIC_APPROX y estado activo/mantenimiento. Nunca expone coordenadas
+exactas, nombre ni correo de personas: solo establecimiento, nombre del pluviómetro y ubicación aproximada.
+"""
+import uuid
+from collections import defaultdict
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, joinedload
+
+from ..config import settings
+from ..db import get_db
+from ..domain.privacy import approx_location
+from ..domain.rain import MeasurementStatus, calendar, summarize, summarize_stations
+from ..models import Gauge, RainObservation
+from ..schemas import DayOut, NetworkSummaryOut, Period, PublicGaugeOut
+
+router = APIRouter(prefix="/public", tags=["mapa de aportes (público)"])
+
+PUBLIC_STATUSES = ("ACTIVE", "MAINTENANCE")
+
+
+def today_local() -> date:
+    return datetime.now(ZoneInfo(settings.default_timezone)).date()
+
+
+def _public_gauges(db: Session) -> list[Gauge]:
+    return db.scalars(select(Gauge).options(joinedload(Gauge.establishment))
+                      .where(Gauge.visibility == "PUBLIC_APPROX", Gauge.status.in_(PUBLIC_STATUSES))).all()
+
+
+def _rows_by_gauge(db: Session, ids: list[uuid.UUID], d1: date, d2: date):
+    out: dict[uuid.UUID, dict[date, tuple[MeasurementStatus, Decimal]]] = defaultdict(dict)
+    if not ids:
+        return out
+    for o in db.scalars(select(RainObservation).where(RainObservation.gauge_id.in_(ids),
+                                                      RainObservation.observation_date.between(d1, d2))):
+        out[o.gauge_id][o.observation_date] = (MeasurementStatus(o.measurement_status), o.rainfall_mm)
+    return out
+
+
+def _period(rows, d1: date, d2: date) -> Period:
+    s = summarize(calendar(d1, d2, rows))
+    return Period(total_mm=s.total_observed_mm if s.days_with_data else None,
+                  days_with_data=s.days_with_data, days_in_period=s.days_in_period)
+
+
+@router.get("/gauges", response_model=list[PublicGaugeOut])
+def public_gauges(on: date | None = Query(default=None, description="Día de referencia (por defecto hoy en San Luis)"),
+                  db: Session = Depends(get_db)):
+    ref = on or today_local()
+    if ref > today_local():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "La fecha no puede ser futura.")
+    gauges = _public_gauges(db)
+    ids = [g.id for g in gauges]
+    rows = _rows_by_gauge(db, ids, ref - timedelta(days=29), ref)
+    last = {}
+    if ids:
+        sub = (select(RainObservation.gauge_id, func.max(RainObservation.observation_date).label("d"))
+               .where(RainObservation.gauge_id.in_(ids), RainObservation.observation_date <= ref,
+                      RainObservation.measurement_status.in_(["RECORDED_RAIN", "RECORDED_ZERO"]))
+               .group_by(RainObservation.gauge_id).subquery())
+        for o in db.scalars(select(RainObservation).join(sub, (RainObservation.gauge_id == sub.c.gauge_id)
+                                                         & (RainObservation.observation_date == sub.c.d))):
+            last[o.gauge_id] = o
+    out = []
+    for g in gauges:
+        r = rows.get(g.id, {})
+        day = calendar(ref, ref, r)[0]
+        if day.status not in (MeasurementStatus.RECORDED_RAIN, MeasurementStatus.RECORDED_ZERO, MeasurementStatus.MISSING):
+            day_status, day_mm = MeasurementStatus.MISSING.value, None  # rechazados/en revisión no se publican
+        else:
+            day_status, day_mm = day.status.value, day.mm
+        lat, lon = approx_location(g.id, g.lat, g.lon)
+        lo = last.get(g.id)
+        out.append(PublicGaugeOut(
+            id=g.id, establishment_name=g.establishment.name, name=g.name, lat=lat, lon=lon, gauge_type=g.gauge_type,
+            last_observation_date=lo.observation_date if lo else None, last_rainfall_mm=lo.rainfall_mm if lo else None,
+            day_status=day_status, day_mm=day_mm,
+            d7=_period(r, ref - timedelta(days=6), ref), d30=_period(r, ref - timedelta(days=29), ref)))
+    return out
+
+
+@router.get("/gauges/{gauge_id}/daily", response_model=list[DayOut])
+def public_daily(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
+                 db: Session = Depends(get_db)):
+    g = db.get(Gauge, gauge_id)
+    if not g or g.visibility != "PUBLIC_APPROX" or g.status not in PUBLIC_STATUSES:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No encontrado.")
+    if date_to < date_from or (date_to - date_from).days > 366:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Período inválido (máximo 1 año).")
+    rows = _rows_by_gauge(db, [g.id], date_from, date_to).get(g.id, {})
+    return [DayOut(date=d.day, status=d.status, rainfall_mm=d.mm) for d in calendar(date_from, date_to, rows)]
+
+
+@router.get("/network-summary", response_model=NetworkSummaryOut)
+def network_summary(date_from: date = Query(alias="from"), date_to: date = Query(alias="to"), db: Session = Depends(get_db)):
+    if date_to < date_from or (date_to - date_from).days > 366:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Período inválido (máximo 1 año).")
+    gauges = _public_gauges(db)
+    rows = _rows_by_gauge(db, [g.id for g in gauges], date_from, date_to)
+    totals = []
+    for g in gauges:
+        s = summarize(calendar(date_from, date_to, rows.get(g.id, {})))
+        if s.days_with_data:
+            totals.append(s.total_observed_mm)
+    st = summarize_stations(totals)
+    return NetworkSummaryOut(date_from=date_from, date_to=date_to, stations_public=len(gauges),
+                             stations_with_data=st["n_stations"], mean=st["mean"], median=st["median"],
+                             min=st["min"], max=st["max"])

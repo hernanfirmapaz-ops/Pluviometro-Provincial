@@ -1,0 +1,85 @@
+import { FormEvent, useEffect, useState } from "react";
+import MapPicker, { Pos } from "../components/MapPicker";
+import { api, Gauge, isNetworkError } from "../lib/api";
+
+const STATUS: Record<string, string> = { ACTIVE: "Activo", INACTIVE: "Inactivo", MAINTENANCE: "En mantenimiento", RETIRED: "Retirado" };
+const SRC: Record<string, string> = { GPS: "GPS", MAP: "marcado en mapa", MANUAL: "manual" };
+
+export default function Gauges({ online, onNew }: { online: boolean; onNew: () => void }) {
+  const [list, setList] = useState<Gauge[] | null>(null);
+  const [editing, setEditing] = useState<Gauge | null>(null);
+  const load = () => api.gauges().then(({ list }) => setList(list)).catch(() => setList([]));
+  useEffect(() => { load(); }, []);
+
+  if (editing) return <EditGauge g={editing} onDone={() => { setEditing(null); load(); }} />;
+  return (
+    <main className="wrap">
+      <div className="row between"><h1>Pluviómetros</h1>
+        <button onClick={onNew} disabled={!online}>+ Agregar</button></div>
+      {!online && <p className="warn">Sin conexión: podés ver la lista, pero agregar o editar necesita señal.</p>}
+      {list === null ? <p className="mut">Cargando…</p> : !list.length ? <p>No tenés pluviómetros todavía.</p> : (
+        <div className="glist">
+          {list.map((g) => (
+            <article key={g.id} className="card gcard">
+              <div className="row between">
+                <div><h2>{g.name} <span className="mut">· {g.code}</span></h2>
+                  <p className="mut">{g.establishment_name}</p></div>
+                <div className="badges"><span className={"badge s-" + g.status}>{STATUS[g.status] ?? g.status}</span>
+                  <span className={"badge " + (g.visibility === "PUBLIC_APPROX" ? "v-pub" : "")}>{g.visibility === "PUBLIC_APPROX" ? "En el mapa" : "Privado"}</span></div>
+              </div>
+              <p className="mut">{g.lat.toFixed(5)}, {g.lon.toFixed(5)} · {SRC[g.location_source] ?? g.location_source}
+                {g.location_accuracy_m != null ? ` ±${g.location_accuracy_m} m` : ""}</p>
+              {g.notes && <p>{g.notes}</p>}
+              {g.warnings.map((w) => <p key={w} className="warn">⚠ {w}</p>)}
+              <div className="row"><button className="sec" onClick={() => setEditing(g)} disabled={!online}>Editar o mover</button></div>
+            </article>))}
+        </div>)}
+    </main>
+  );
+}
+
+function EditGauge({ g, onDone }: { g: Gauge; onDone: () => void }) {
+  const [name, setName] = useState(g.name);
+  const [code, setCode] = useState(g.code);
+  const [status, setStatus] = useState(g.status);
+  const [notes, setNotes] = useState(g.notes ?? "");
+  const [share, setShare] = useState(g.visibility === "PUBLIC_APPROX");
+  const [pos, setPos] = useState<Pos>({ lat: g.lat, lon: g.lon, src: g.location_source as Pos["src"] });
+  const [moved, setMoved] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  async function save(e: FormEvent) {
+    e.preventDefault(); setMsg("");
+    const body: Record<string, unknown> = {};
+    if (name !== g.name) body.name = name;
+    if (code !== g.code) body.code = code;
+    if (status !== g.status) body.status = status;
+    if (notes !== (g.notes ?? "")) body.notes = notes || null;
+    if (share !== (g.visibility === "PUBLIC_APPROX")) body.visibility = share ? "PUBLIC_APPROX" : "PRIVATE";
+    if (moved) Object.assign(body, { lat: pos.lat, lon: pos.lon, location_source: pos.src,
+      location_accuracy_m: pos.acc ? Math.round(pos.acc) : null });
+    if (!Object.keys(body).length) { onDone(); return; }
+    try { await api.patchGauge(g.id, body); onDone(); }
+    catch (err) { setMsg(isNetworkError(err) ? "Editar necesita conexión." : err instanceof Error ? err.message : "Error."); }
+  }
+
+  return (
+    <main className="wrap">
+      <h1>Editar pluviómetro</h1>
+      <form className="card" onSubmit={save}>
+        <label>Nombre<input value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} /></label>
+        <label>Código<input value={code} onChange={(e) => setCode(e.target.value)} required maxLength={40} /></label>
+        <label>Estado<select value={status} onChange={(e) => setStatus(e.target.value)}>
+          {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label>Observaciones<input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej.: entre árboles, a 2 m del molino" /></label>
+        <label className="check"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
+          <span>Compartir en el mapa de lluvias de la red (establecimiento y ubicación aproximada ±2 km). Si lo desactivás, deja de verse en el mapa; tus datos no se borran.</span></label>
+        <h2>Ubicación</h2>
+        <MapPicker value={pos} onChange={(p) => { setPos(p); setMoved(true); }} />
+        {moved && <p className="warn">La ubicación cambia desde ahora. Las mediciones anteriores no se modifican y el cambio queda registrado.</p>}
+        {msg && <p className="err" role="alert">{msg}</p>}
+        <div className="row"><button>Guardar cambios</button><button type="button" className="sec" onClick={onDone}>Cancelar</button></div>
+      </form>
+    </main>
+  );
+}

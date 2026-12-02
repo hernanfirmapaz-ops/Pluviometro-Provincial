@@ -1,0 +1,56 @@
+# Despliegue en Render (Blueprint). Base de datos: Neon (PostgreSQL + PostGIS, plan gratuito permanente).
+# Valores a completar en Render al crear el Blueprint: DATABASE_URL y ADMIN_EMAILS.
+services:
+  - type: web
+    name: pluviometro-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free            # se "duerme" tras 15 min sin uso; pasar a "starter" (USD 7/mes) para que esté siempre activo
+    region: oregon
+    branch: main
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false       # cadena de conexión de Neon (pegar en Render)
+      - key: ADMIN_EMAILS
+        sync: false       # tu correo: al registrarte con él quedás como administrador
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        fromService:
+          type: web
+          name: pluviometro-web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+
+  - type: web
+    name: pluviometro-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    branch: main
+    autoDeploy: true
+    envVars:
+      - key: VITE_API_HOST
+        fromService:
+          type: web
+          name: pluviometro-api
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: SITE_URL       # para la vista previa en WhatsApp (imagen y título del link)
+        fromService:
+          type: web
+          name: pluviometro-web
+          envVarKey: RENDER_EXTERNAL_URL
+    headers:
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
