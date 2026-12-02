@@ -109,3 +109,9 @@ a.wa{background:#1f8a4c;color:#fff}a.wa svg{width:22px;height:22px;fill:currentC
 .deplbl{display:grid;justify-items:center;white-space:nowrap;pointer-events:auto;
   background:rgba(255,255,255,.9);border-radius:6px;padding:1px 6px;line-height:1.2;color:#14181b;font-family:system-ui,sans-serif;box-shadow:0 1px 3px #0002}
 .deplbl span{font-size:10px;color:#56616b}.deplbl b{font-size:12px}
+
+/* Estaciones oficiales REM: cuadradas con borde oscuro, para no confundirlas con los aportes de productores */
+.mk.sq{border-radius:4px;border-color:#14181b;width:44px;height:24px}
+.attr{font-size:12px;color:#56616b;margin-top:4px}
+.mkdot{width:12px;height:12px;border-radius:2px;background:#fff;border:2px solid #56616b;box-sizing:border-box;box-shadow:0 1px 2px #0005}
+.mkdot.inl{display:inline-block;vertical-align:-1px;margin:0 2px 0 6px;box-shadow:none}

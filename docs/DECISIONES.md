@@ -33,12 +33,20 @@
 | D28 | Resumen por departamento = mediana, promedio, mín. y máx. de los pluviómetros **compartidos** con dato, con "con dato / total". Un departamento sin mediciones dice "s/d", nunca 0 | SDD §5.5: no sumar entre estaciones ni presentar volumen territorial | — |
 | D29 | **Agrupación de marcadores** (leaflet.markercluster) hasta zoom 11 | SDD §5.3 | — |
 | D30 | **Límite de consultas** a `/api/v1/public/*`: 120 por minuto por IP (variable `PUBLIC_RATE_PER_MINUTE`), 429 con `Retry-After`. Límites de departamentos con caché de 1 día | El mapa es público sin cuenta (D19) | Si hay más de un proceso de API: pasar a un contador compartido (Redis) |
+| D31 | **Red oficial REM San Luis** (ULP) integrada como capa aparte: tablas `external_stations` / `external_observations`, nunca mezcladas con las mediciones de productores | SDD §9: fuentes externas separadas y con atribución. Permiso de uso y redistribución de la ULP (30/11/2026, D-006 del Complemento) | Al sumar SMN (CC BY 2.5 AR) se reutilizan las mismas tablas con `provider = SMN` |
+| D32 | Catálogo de **59 estaciones** y serie de **Villa Mercedes (42) 2007–2026** copiados del Complemento a RotaTerra (mismo autor), no descargados de nuevo | Ya verificados allí (descarga 29/11 y 22/11/2026); desde este entorno el portal no responde. Altitud, inicio de serie e instrumento quedan "sin publicar / sin verificar" (`docs/REM.md`) | Cuando la ULP informe esos datos |
+| D33 | En la REM, un valor vacío, "-" o "s/d" = **sin dato** (no se guarda fila); 0 informado = 0 medido. Valores > 400 mm/día se descartan y se informan | Misma regla 0 ≠ faltante del SDD. 400 mm supera ampliamente el máximo de la serie 42 (Gumbel T50 ≈ 98 mm) | Si la ULP publica controles de calidad propios |
+| D34 | **Importación diaria** (07:17 y 19:47) de los últimos 10 días por GitHub Actions → `POST /admin/rem/import` con `X-Import-Token`. Idempotente: corrige días que la ULP modificó y nunca borra un día con dato | Render free no tiene tareas programadas; 10 días cubren cortes de la red o del servidor | Render Starter → cron propio |
+| D35 | **Plan B**: el administrador sube a mano el CSV del portal (`/admin/rem/upload`) | No está probado que Render llegue a clima.sanluis.gob.ar | Si la importación automática funciona estable, queda solo como respaldo |
+| D36 | En el mapa, estaciones REM **cuadradas** con borde oscuro y ubicación exacta; las sin dato, cuadradito sin texto. Tabla de referencia ordenable (lluvia, departamento, A–Z) con "con dato / días" | Distinguir red oficial de aportes de productores (redondeados, ±2 km); 59 rótulos no entran a escala provincial | — |
 
 ## Pendiente de Fase 2
 - ~~Límites y resumen por departamento~~ ✅ 02/12/2026.
 - ~~Agrupar marcadores cercanos~~ ✅ 02/12/2026.
 - ~~Límite de consultas al mapa público~~ ✅ 02/12/2026.
-- Capa de cobertura (distancia a la estación con dato más cercana) — SDD §5.4, antes de cualquier mapa interpolado.
+- ~~Tabla de referencia y capa de la red REM~~ ✅ 02/12/2026 (`docs/REM.md`).
+- Capa de cobertura (distancia a la estación con dato más cercana, productores + REM) — SDD §5.4, antes de cualquier mapa interpolado.
+- Control contra vecinos: comparar cada lectura con la REM más cercana (≤ 30 km) y avisar diferencias grandes.
 
 ## Pendiente de Fase 1 (próximas entregas)
 - ~~PWA instalable + cola offline~~ ✅ 01/12/2026 (prueba e2e `e2e/test_offline.py`).

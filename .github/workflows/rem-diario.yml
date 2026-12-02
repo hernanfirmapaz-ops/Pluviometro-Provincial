@@ -1,0 +1,28 @@
+name: Importación diaria REM San Luis
+# Trae los últimos 10 días de las 59 estaciones de la REM (Universidad de La Punta) a la base de la app.
+# Render free no tiene tareas programadas: GitHub Actions llama al endpoint protegido con IMPORT_TOKEN.
+on:
+  schedule:
+    - cron: "17 10 * * *"   # 07:17 en San Luis
+    - cron: "47 22 * * *"   # 19:47 en San Luis (refresco de la tarde)
+  workflow_dispatch:
+    inputs:
+      days: {description: "Días hacia atrás", default: "10"}
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Importar
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          IMPORT_TOKEN: ${{ secrets.IMPORT_TOKEN }}
+          DAYS: ${{ github.event.inputs.days || '10' }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$IMPORT_TOKEN" ]; then
+            echo "::notice::Faltan los secretos API_URL / IMPORT_TOKEN: la importación queda desactivada."; exit 0
+          fi
+          # La API free de Render puede tardar ~1 min en despertar.
+          curl -fsS --retry 4 --retry-delay 20 --max-time 240 -X POST \
+            -H "X-Import-Token: $IMPORT_TOKEN" "$API_URL/api/v1/admin/rem/import?days=$DAYS" | tee r.json
+          python3 -c "import json;r=json.load(open('r.json'));print(f\"OK {r['stations_ok']} · fallas {r['stations_failed']} · nuevas {r['rows_new']} · corregidas {r['rows_changed']} · descartadas {r['rows_discarded']}\");exit(1 if r['stations_ok']==0 else 0)"

@@ -24,10 +24,18 @@ En https://github.com/hernanfirmapaz-ops/Pluviometro-Provincial/pull/1 → **Mer
    - `ADMIN_EMAILS`: tu correo (con ese correo quedás como administrador al registrarte).
 4. **Apply**. La primera publicación tarda ~5–10 min. La API crea sola las tablas (migraciones).
 
+## 3 bis. Importación diaria de la REM
+1. En Render → `pluviometro-api` → **Environment** → copiar el valor de `IMPORT_TOKEN` (lo genera Render).
+2. En GitHub → repo → **Settings → Secrets and variables → Actions → New repository secret**:
+   - `API_URL` = `https://pluviometro-api.onrender.com`
+   - `IMPORT_TOKEN` = el valor copiado.
+3. **Actions → Importación diaria REM San Luis → Run workflow** para la primera carga.
+4. Si termina con "OK 0" (el servidor no llega a clima.sanluis.gob.ar): usar **Admin → Red oficial REM → Carga manual**.
+
 ## 4. Comprobar
 - API: `https://pluviometro-api.onrender.com/health` → `{"status":"ok"}`.
 - App: `https://pluviometro-web.onrender.com` → registrarse con el correo de `ADMIN_EMAILS` → aparece **Admin** arriba.
-- Mapa público: `https://pluviometro-web.onrender.com/#mapa`.
+- Mapa público: `https://pluviometro-web.onrender.com/#mapa` → **Red REM**: 59 estaciones.
 
 (Si Render asigna otro nombre porque el elegido estaba ocupado, los links cambian; la conexión entre web y API se configura sola.)
 

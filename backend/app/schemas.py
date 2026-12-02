@@ -270,3 +270,27 @@ class DepartmentSummariesOut(BaseModel):
     note: str = ("Resumen de los acumulados de cada pluviómetro del departamento (mediana, promedio, mínimo, máximo). "
                  "No es la lluvia total caída en el departamento.")
     departments: list[DepartmentSummaryOut]
+
+
+class RemStationOut(BaseModel):
+    external_id: str
+    name: str
+    lat: float
+    lon: float
+    department_name: str | None
+    active: bool
+    day_mm: Decimal | None          # lluvia del último día; None = sin dato (nunca 0)
+    period_mm: Decimal | None       # acumulado del período sobre días con dato; None si no hubo ninguno
+    days_with_data: int
+    days_in_period: int
+    last_data_date: date | None
+    series_from: date | None
+
+
+class RemStationsOut(BaseModel):
+    provider: str
+    attribution: str
+    date_from: date
+    date_to: date
+    last_import_at: datetime | None
+    stations: list[RemStationOut]

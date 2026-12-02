@@ -66,7 +66,7 @@ export const isNetworkError = (e: unknown) => e instanceof TypeError || (e insta
 
 async function req<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) throw new TypeError("offline");
-  const h: Record<string, string> = { "Content-Type": "application/json" };
+  const h: Record<string, string> = init.body instanceof FormData ? {} : { "Content-Type": "application/json" };
   const a = tok.get("a");
   if (a) h.Authorization = `Bearer ${a}`;
   const r = await fetch(BASE + path, { ...init, headers: { ...h, ...(init.headers as any) } });
@@ -110,6 +110,10 @@ export const api = {
   adminStats: () => req<{ users: number; gauges: number; gauges_public: number; observations: number;
     last_observation_date: string | null }>("/admin/stats"),
   adminCsv: (f: string, t: string) => req<string>(`/admin/observations.csv?from=${f}&to=${t}`),
+  remRuns: () => req<RemRun[]>("/admin/rem/runs"),
+  remImport: (days: number) => req<RemRun>(`/admin/rem/import?days=${days}`, { method: "POST" }),
+  remUpload: (id: string, f: File) => { const fd = new FormData(); fd.append("file", f);
+    return req<RemRun>(`/admin/rem/upload?external_id=${encodeURIComponent(id)}`, { method: "POST", body: fd }); },
   createObservation: (b: object) => post<Observation>("/observations", b),
   correct: (id: string, rainfall_mm: string, reason: string) =>
     post<Observation>(`/observations/${id}/corrections`, { rainfall_mm, reason }),
@@ -166,6 +170,14 @@ export type NetworkSummary = { stations_public: number; stations_with_data: numb
   median: number | null; min: number | null; max: number | null; note: string };
 
 /** Mapa de aportes: no requiere cuenta. */
+export type RemRun = { started_at: string; date_from: string; date_to: string; stations_ok: number; stations_failed: number;
+  rows_new: number; rows_changed: number; rows_discarded: number; detail: { failed?: Record<string, string>; discarded?: unknown[] } | null };
+export type RemStation = { external_id: string; name: string; lat: number; lon: number; department_name: string | null;
+  active: boolean; day_mm: string | null; period_mm: string | null; days_with_data: number; days_in_period: number;
+  last_data_date: string | null; series_from: string | null };
+export type RemStations = { provider: string; attribution: string; date_from: string; date_to: string;
+  last_import_at: string | null; stations: RemStation[] };
+
 export const publicApi = {
   gauges: () => req<PublicGauge[]>("/public/gauges"),
   daily: (id: string, f: string, t: string) => req<Day[]>(`/public/gauges/${id}/daily?from=${f}&to=${t}`),
@@ -173,4 +185,6 @@ export const publicApi = {
   territories: () => req<{ attribution: string; territories: Territory[] }>("/public/territories"),
   departments: (f: string, t: string) =>
     req<{ note: string; departments: DepartmentSummary[] }>(`/public/department-summary?from=${f}&to=${t}`),
+  rem: (days: number) => req<RemStations>(`/public/rem/stations?days=${days}`),
+  remDaily: (id: string, f: string, t: string) => req<Day[]>(`/public/rem/stations/${id}/daily?from=${f}&to=${t}`),
 };
