@@ -57,7 +57,7 @@ with sync_playwright() as p:
     assert "47,0" in fila and "3/7 d" in fila, fila                              # 12+0+35 en 7 días, 3 días con dato
     orden = [r.split("\n")[0] for r in rows.all_inner_texts()]
     assert orden.index(f"Estancia Norte {tag}") < orden.index(f"La Aguada {tag}"), "ordenado de mayor a menor"
-    pg.wait_for_selector(".leaflet-marker-icon .mk")
+    pg.wait_for_selector(".leaflet-marker-icon .mk, .leaflet-marker-icon .cl")   # marcadores o grupos
     pg.screenshot(path=f"{SHOTS}/mapa_1_publico.png", full_page=True)
 
     wa = pg.locator("a.wa").get_attribute("href")
@@ -68,12 +68,20 @@ with sync_playwright() as p:
     pg.screenshot(path=f"{SHOTS}/mapa_2_ficha_hoy.png", full_page=True)
     assert "mediana" in pg.locator(".netsum").inner_text()
 
+    # Vista por departamento: 9 departamentos con límites del IGN; la ficha resume sin sumar.
+    pg.click(".seg >> text=Departamentos"); pg.wait_for_selector(".deplbl")
+    assert pg.locator(".deplbl").count() == 9
+    pg.click("table.aportes >> text=General Pedernera"); pg.wait_for_selector("text=No es la lluvia total caída en el departamento")
+    assert "Instituto Geográfico Nacional" in pg.locator(".leaflet-control-attribution").inner_text()
+    pg.screenshot(path=f"{SHOTS}/mapa_4_departamentos.png", full_page=True)
+    pg.click(".seg >> text=Pluviómetros"); pg.wait_for_selector(".leaflet-marker-icon .mk, .leaflet-marker-icon .cl")
+
     # 2) Registro con consentimiento → admin por CLI → panel
     pg.click("text=Ingresar o registrarme")
     pg.fill("input[autocomplete=name]", "Hernán DEMO"); email = f"{tag}-admin@ejemplo.com.ar"
     pg.fill("input[type=email]", email); pg.fill("input[type=password]", "clave-segura-9")
     assert pg.locator(".check input").is_checked()
-    pg.click("text=Crear cuenta y entrar"); pg.wait_for_selector("text=Agregar pluviómetro")
+    pg.click("text=Crear cuenta y entrar"); pg.wait_for_selector("text=Agregar punto de medición")
     subprocess.run([sys.executable, "-m", "app.cli", "make-admin", email], cwd=BACKEND, check=True, env=os.environ)
     pg.reload(); pg.click("header >> text=Admin"); pg.wait_for_selector("text=Administración de la red")
     with pg.expect_download() as dl:

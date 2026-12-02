@@ -60,6 +60,8 @@ class GaugeIn(BaseModel):
     location_source: Literal["GPS", "MAP", "MANUAL"] = "MANUAL"
     location_accuracy_m: int | None = Field(default=None, ge=0)
     gauge_type: Literal["MANUAL", "IOT", "OFFICIAL", "OTHER"] = "MANUAL"
+    instrument: Literal["RAIN_GAUGE", "CAN", "CONTAINER", "NONE"] = "RAIN_GAUGE"
+    orifice_diameter_cm: Decimal | None = Field(default=None, ge=3, le=100)
     manufacturer: str | None = None
     model: str | None = None
     resolution_mm: Decimal | None = Field(default=None, gt=0, le=10)
@@ -80,6 +82,8 @@ class GaugePatch(BaseModel):
     status: Literal["ACTIVE", "INACTIVE", "MAINTENANCE", "RETIRED"] | None = None
     visibility: Literal["PRIVATE", "SHARED", "PUBLIC_APPROX"] | None = None
     notes: str | None = None
+    instrument: Literal["RAIN_GAUGE", "CAN", "CONTAINER", "NONE"] | None = None
+    orifice_diameter_cm: Decimal | None = Field(default=None, ge=3, le=100)
 
 
 class GaugeOut(BaseModel):
@@ -92,6 +96,8 @@ class GaugeOut(BaseModel):
     lon: float
     location_source: str
     gauge_type: str
+    instrument: str = "RAIN_GAUGE"
+    orifice_diameter_cm: Decimal | None = None
     status: str
     visibility: str
     day_boundary_local: time
@@ -99,6 +105,7 @@ class GaugeOut(BaseModel):
     location_accuracy_m: int | None = None
     notes: str | None = None
     establishment_name: str = ""
+    department_name: str | None = None
     warnings: list[str] = []
 
 
@@ -111,6 +118,7 @@ class ObservationIn(BaseModel):
     comment: str | None = Field(default=None, max_length=2000)
     client_operation_id: uuid.UUID | None = None
     confirm_extreme: bool = False
+    reading_qualifier: Literal["TRACE", "OVERFLOW", "LIGHT", "MODERATE", "HEAVY"] | None = None
 
     @field_validator("rainfall_mm", mode="before")
     @classmethod
@@ -126,6 +134,7 @@ class CorrectionIn(BaseModel):
     reason: str = Field(min_length=3, max_length=1000)
     comment: str | None = None
     confirm_extreme: bool = False
+    reading_qualifier: Literal["TRACE", "OVERFLOW"] | None = None
 
     @field_validator("rainfall_mm", mode="before")
     @classmethod
@@ -147,6 +156,7 @@ class ObservationOut(BaseModel):
     observation_date: date
     rainfall_mm: Decimal
     measurement_status: str
+    reading_qualifier: str | None = None
     observed_at: datetime | None
     recorded_at: datetime
     source_type: str
@@ -168,7 +178,8 @@ class RevisionOut(BaseModel):
 class DayOut(BaseModel):
     date: date
     status: MeasurementStatus
-    rainfall_mm: Decimal | None  # None cuando MISSING — nunca 0
+    rainfall_mm: Decimal | None  # None cuando MISSING o reporte sin medición — nunca 0
+    qualifier: str | None = None  # TRACE | OVERFLOW ("al menos") | LIGHT | MODERATE | HEAVY
 
 
 class SummaryOut(BaseModel):
@@ -204,6 +215,8 @@ class Period(BaseModel):
     total_mm: Decimal | None = Field(description="Acumulado observado; None si no hubo ningún día con dato")
     days_with_data: int
     days_in_period: int
+    at_least: bool = False          # algún día rebalsó: el total es un mínimo
+    days_reported_rain: int = 0     # días con "llovió" sin medir (no suman mm)
 
 
 class PublicGaugeOut(BaseModel):
@@ -213,11 +226,15 @@ class PublicGaugeOut(BaseModel):
     lat: float = Field(description="Latitud APROXIMADA (celda de ~2 km)")
     lon: float = Field(description="Longitud APROXIMADA (celda de ~2 km)")
     location_precision: str = "APPROX_2KM"
+    department_id: uuid.UUID | None = None
+    department_name: str | None = None
     gauge_type: str
+    instrument: str = "RAIN_GAUGE"
     last_observation_date: date | None
     last_rainfall_mm: Decimal | None
     day_status: str
     day_mm: Decimal | None
+    day_qualifier: str | None = None
     d7: Period
     d30: Period
 
@@ -232,3 +249,75 @@ class NetworkSummaryOut(BaseModel):
     min: float | None
     max: float | None
     note: str = "Resume acumulados por estación. No es la suma de lluvia de la región."
+
+
+class TerritoryOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    short_name: str
+    label_lat: float
+    label_lon: float
+    seat: str | None
+    territory_type: str
+    geometry: dict
+
+
+class TerritoriesOut(BaseModel):
+    attribution: str
+    territories: list[TerritoryOut]
+
+
+class DepartmentSummaryOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    stations_public: int
+    stations_with_data: int
+    median: float | None
+    mean: float | None
+    min: float | None
+    max: float | None
+
+
+class DepartmentSummariesOut(BaseModel):
+    date_from: date
+    date_to: date
+    note: str = ("Resumen de los acumulados de cada pluviómetro del departamento (mediana, promedio, mínimo, máximo). "
+                 "No es la lluvia total caída en el departamento.")
+    departments: list[DepartmentSummaryOut]
+
+
+class RemDayOut(DayOut):
+    coverage_hours: int | None = None   # horas registradas por la estación ese día (24 = completo)
+    quality_flag: str | None = None     # PARCIAL (<20 h: el total puede quedar corto) | AISLADO (≥100 mm sin respaldo)
+
+
+class RemStationOut(BaseModel):
+    external_id: str
+    name: str
+    lat: float
+    lon: float
+    elevation_m: int | None = None
+    department_name: str | None
+    partial_days: int = 0
+    isolated_days: int = 0
+    active: bool
+    day_mm: Decimal | None          # lluvia del último día; None = sin dato (nunca 0)
+    period_mm: Decimal | None       # acumulado del período sobre días con dato; None si no hubo ninguno
+    days_with_data: int
+    days_in_period: int
+    last_data_date: date | None
+    series_from: date | None
+    portal_series_from: date | None = None   # inicio de la serie en el portal de la ULP
+    mean_annual_mm: int | None = None        # media de años completos (≥350 días de ≥20 h), sin imposibles ni aislados
+    full_years: int | None = None
+    partial_days_history: int | None = None
+    isolated_extremes: int | None = None
+
+
+class RemStationsOut(BaseModel):
+    provider: str
+    attribution: str
+    date_from: date
+    date_to: date
+    last_import_at: datetime | None
+    stations: list[RemStationOut]

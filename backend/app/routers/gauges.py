@@ -3,11 +3,12 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from ..db import get_db
 from ..domain.rain import in_san_luis_region
-from ..models import AuditLog, Establishment, Gauge, User
+from ..domain.territory import locate_department
+from ..models import AuditLog, Establishment, Gauge, Territory, User
 from ..schemas import EstablishmentIn, EstablishmentOut, GaugeIn, GaugeOut, GaugePatch
 from ..security import current_user
 
@@ -30,9 +31,18 @@ def owned_gauge(db: Session, user: User, gauge_id: uuid.UUID) -> Gauge:
     return g
 
 
+def _department(db: Session, lat: float, lon: float):
+    """Departamento del punto exacto, solo si ese departamento está cargado en la base."""
+    tid = locate_department(lat, lon)
+    return tid if tid and db.get(Territory, tid) else None
+
+
 def _out(g: Gauge) -> GaugeOut:
     o = GaugeOut.model_validate(g)
     o.establishment_name = g.establishment.name
+    if g.territory_id:
+        t = object_session(g).get(Territory, g.territory_id)
+        o.department_name = t.name if t else None
     if not in_san_luis_region(g.lat, g.lon):
         o.warnings.append("La ubicación está fuera de la región de trabajo (San Luis). Verificá el punto.")
     return o
@@ -78,10 +88,18 @@ def list_gauges(user: User = Depends(current_user), db: Session = Depends(get_db
     return [_out(g) for g in gs]
 
 
+def _check_instrument(instrument: str, orifice) -> None:
+    if instrument == "CONTAINER" and not orifice:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            "Para un balde o botella indicá el diámetro de la boca (cm): con eso se calculan los mm.")
+
+
 @router.post("/gauges", response_model=GaugeOut, status_code=201)
 def create_gauge(body: GaugeIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     owned_establishment(db, user, body.establishment_id)
+    _check_instrument(body.instrument, body.orifice_diameter_cm)
     g = Gauge(owner_user_id=user.id, **body.model_dump())
+    g.territory_id = _department(db, g.lat, g.lon)
     db.add(g)
     try:
         db.flush()
@@ -107,8 +125,11 @@ def patch_gauge(gauge_id: uuid.UUID, body: GaugePatch, user: User = Depends(curr
     before = {k: getattr(g, k) for k in changes}
     for k, v in changes.items():
         setattr(g, k, v)
-    if ("lat" in changes or "lon" in changes) and "location_accuracy_m" not in changes:
-        g.location_accuracy_m = None  # la precisión anterior ya no corresponde al punto nuevo
+    _check_instrument(g.instrument, g.orifice_diameter_cm)
+    if "lat" in changes or "lon" in changes:
+        if "location_accuracy_m" not in changes:
+            g.location_accuracy_m = None  # la precisión anterior ya no corresponde al punto nuevo
+        g.territory_id = _department(db, g.lat, g.lon)
     try:
         db.flush()
     except IntegrityError:

@@ -45,6 +45,22 @@ class Establishment(Base):
     gauges: Mapped[list["Gauge"]] = relationship(back_populates="establishment")
 
 
+class Territory(Base):
+    """Provincia, departamento, municipio, cuenca o zona propia (SDD §11). Geometría en GeoJSON (EPSG:4326)."""
+    __tablename__ = "territories"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(160))
+    official_name: Mapped[str | None] = mapped_column(String(160))
+    territory_type: Mapped[str] = mapped_column(String(20), index=True)  # PROVINCE|DEPARTMENT|MUNICIPALITY|LOCALITY|CUSTOM_ZONE|BASIN
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("territories.id"))
+    official_code: Mapped[str | None] = mapped_column(String(40))
+    seat: Mapped[str | None] = mapped_column(String(160))  # cabecera
+    boundary: Mapped[dict] = mapped_column(JSON)
+    source_name: Mapped[str] = mapped_column(String(255))
+    source_version: Mapped[str | None] = mapped_column(String(120))
+    source_date: Mapped[str | None] = mapped_column(String(60))
+
+
 class Gauge(Base):
     __tablename__ = "gauges"
     __table_args__ = (UniqueConstraint("establishment_id", "code"),)
@@ -54,6 +70,8 @@ class Gauge(Base):
     code: Mapped[str] = mapped_column(String(40))
     name: Mapped[str] = mapped_column(String(120))
     gauge_type: Mapped[str] = mapped_column(String(20), default="MANUAL")  # MANUAL|IOT|OFFICIAL|OTHER
+    instrument: Mapped[str] = mapped_column(String(20), default="RAIN_GAUGE")  # RAIN_GAUGE|CAN|CONTAINER|NONE (D44)
+    orifice_diameter_cm: Mapped[Decimal | None] = mapped_column(Numeric(5, 1))  # boca del balde/botella (CONTAINER)
     manufacturer: Mapped[str | None] = mapped_column(String(120))
     model: Mapped[str | None] = mapped_column(String(120))
     resolution_mm: Mapped[Decimal | None] = mapped_column(Numeric(4, 2))
@@ -61,6 +79,7 @@ class Gauge(Base):
     lon: Mapped[float] = mapped_column(Float)
     location_source: Mapped[str] = mapped_column(String(10), default="MANUAL")  # GPS|MAP|MANUAL
     location_accuracy_m: Mapped[int | None] = mapped_column(Integer)
+    territory_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("territories.id"), index=True)  # departamento
     elevation_m: Mapped[float | None] = mapped_column(Float)
     installed_at: Mapped[date | None] = mapped_column(Date)
     decommissioned_at: Mapped[date | None] = mapped_column(Date)
@@ -83,6 +102,7 @@ class RainObservation(Base):
     observation_date: Mapped[date] = mapped_column(Date, index=True)
     rainfall_mm: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     measurement_status: Mapped[str] = mapped_column(String(20))
+    reading_qualifier: Mapped[str | None] = mapped_column(String(12))  # TRACE|OVERFLOW|LIGHT|MODERATE|HEAVY
     observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     recorded_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
@@ -118,3 +138,52 @@ class AuditLog(Base):
     before_data: Mapped[dict | None] = mapped_column(JSON)
     after_data: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ExternalStation(Base):
+    """Estación de una red oficial (REM San Luis; más adelante SMN). Datos aparte de los de productores (SDD §9)."""
+    __tablename__ = "external_stations"
+    __table_args__ = (UniqueConstraint("provider", "external_id"),)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    provider: Mapped[str] = mapped_column(String(20))           # REM | SMN
+    external_id: Mapped[str] = mapped_column(String(40))
+    name: Mapped[str] = mapped_column(String(160))
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    territory_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("territories.id"), index=True)
+    operator: Mapped[str] = mapped_column(String(160))
+    attribution: Mapped[str] = mapped_column(String(255))
+    catalog_date: Mapped[str | None] = mapped_column(String(20))
+    elevation_m: Mapped[int | None] = mapped_column(Integer)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class ExternalObservation(Base):
+    """Lluvia diaria de una estación oficial. Solo días con valor: un día sin fila es "sin medición", nunca 0."""
+    __tablename__ = "external_observations"
+    __table_args__ = (UniqueConstraint("station_id", "observation_date", name="uq_extobs_station_day"),)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    station_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("external_stations.id"), index=True)
+    observation_date: Mapped[date] = mapped_column(Date, index=True)
+    rainfall_mm: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    data_kind: Mapped[str] = mapped_column(String(20), default="GAUGE_OBSERVED")
+    coverage_hours: Mapped[int | None] = mapped_column(Integer)      # horas registradas ese día (24 = completo)
+    quality_flag: Mapped[str | None] = mapped_column(String(20))     # PARCIAL | AISLADO
+    source_version: Mapped[str | None] = mapped_column(String(120))
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class ExternalImportRun(Base):
+    """Registro de cada importación desde una red oficial (para ver fallas y "actualizado al")."""
+    __tablename__ = "external_import_runs"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    provider: Mapped[str] = mapped_column(String(20), index=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    date_from: Mapped[date] = mapped_column(Date)
+    date_to: Mapped[date] = mapped_column(Date)
+    stations_ok: Mapped[int] = mapped_column(Integer, default=0)
+    stations_failed: Mapped[int] = mapped_column(Integer, default=0)
+    rows_new: Mapped[int] = mapped_column(Integer, default=0)
+    rows_changed: Mapped[int] = mapped_column(Integer, default=0)
+    rows_discarded: Mapped[int] = mapped_column(Integer, default=0)
+    detail: Mapped[dict | None] = mapped_column(JSON)

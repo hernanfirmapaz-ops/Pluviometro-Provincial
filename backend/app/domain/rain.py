@@ -20,11 +20,26 @@ class MeasurementStatus(str, Enum):
     MISSING = "MISSING"
     PENDING_REVIEW = "PENDING_REVIEW"
     REJECTED = "REJECTED"
+    # Reportes sin medición (quien no tiene medidor, o no leyó): dicen SI llovió, nunca CUÁNTO. No suman.
+    REPORTED_RAIN = "REPORTED_RAIN"
+    REPORTED_DRY = "REPORTED_DRY"
 
 
 # Estados que se guardan como fila. MISSING nunca se inserta: es la ausencia de fila.
 STORABLE = {MeasurementStatus.RECORDED_RAIN, MeasurementStatus.RECORDED_ZERO,
-            MeasurementStatus.PENDING_REVIEW, MeasurementStatus.REJECTED}
+            MeasurementStatus.PENDING_REVIEW, MeasurementStatus.REJECTED,
+            MeasurementStatus.REPORTED_RAIN, MeasurementStatus.REPORTED_DRY}
+REPORTED = {MeasurementStatus.REPORTED_RAIN, MeasurementStatus.REPORTED_DRY}
+
+# Con qué mide cada punto (D44). La lata o cualquier cilindro de paredes rectas da mm directos; un recipiente de
+# boca más ancha o angosta que el cuerpo (balde, botella) necesita volumen y diámetro de boca.
+INSTRUMENTS = ("RAIN_GAUGE", "CAN", "CONTAINER", "NONE")
+# Calificadores de una lectura:
+#   TRACE    llovió pero menos de lo que se puede leer (≈ <1 mm con regla): se guarda 0 mm y cuenta como día de lluvia
+#   OVERFLOW el recipiente rebalsó: el valor es "al menos X mm"
+#   LIGHT/MODERATE/HEAVY intensidad percibida de un reporte sin medición
+MEASURED_QUALIFIERS = ("TRACE", "OVERFLOW")
+REPORT_QUALIFIERS = ("LIGHT", "MODERATE", "HEAVY")
 # Estados que computan en acumulados por defecto.
 VALID_FOR_TOTALS = {MeasurementStatus.RECORDED_RAIN, MeasurementStatus.RECORDED_ZERO}
 
@@ -58,13 +73,37 @@ def status_for(mm: Decimal) -> MeasurementStatus:
     return MeasurementStatus.RECORDED_ZERO if mm == 0 else MeasurementStatus.RECORDED_RAIN
 
 
-def check_coherence(status: MeasurementStatus, mm: Decimal | None) -> None:
+def check_coherence(status: MeasurementStatus, mm: Decimal | None, qualifier: str | None = None) -> None:
     if status == MeasurementStatus.MISSING:
         raise RainValueError("MISSING no se guarda como medición: es la ausencia de dato.")
-    if status == MeasurementStatus.RECORDED_ZERO and mm != 0:
+    if status == MeasurementStatus.RECORDED_ZERO and (mm != 0 or qualifier):
         raise RainValueError("RECORDED_ZERO exige 0 mm.")
-    if status == MeasurementStatus.RECORDED_RAIN and (mm is None or mm <= 0):
-        raise RainValueError("RECORDED_RAIN exige más de 0 mm.")
+    if status == MeasurementStatus.RECORDED_RAIN:
+        if qualifier == "TRACE":
+            if mm != 0:
+                raise RainValueError("'Llovió, menos de 1 mm' se guarda sin valor (0).")
+        elif mm is None or mm <= 0:
+            raise RainValueError("RECORDED_RAIN exige más de 0 mm.")
+        if qualifier not in (None, *MEASURED_QUALIFIERS):
+            raise RainValueError("Calificador no válido para una medición.")
+    if status in REPORTED:
+        if mm not in (None, 0):
+            raise RainValueError("Un reporte sin medición no lleva milímetros.")
+        if qualifier and (status == MeasurementStatus.REPORTED_DRY or qualifier not in REPORT_QUALIFIERS):
+            raise RainValueError("Intensidad no válida.")
+
+
+def day_value(status: MeasurementStatus, mm: Decimal) -> tuple[MeasurementStatus, Decimal | None]:
+    """(estado, mm) para análisis: un reporte sin medición no tiene milímetros (se guarda 0 solo por la columna)."""
+    return (status, None) if status in REPORTED else (status, mm)
+
+
+def container_mm(volume_ml: Decimal, orifice_diameter_cm: Decimal) -> Decimal:
+    """Recipiente que no es cilíndrico (balde, botella cortada): mm = volumen (cm³) / área de la boca (cm²) × 10."""
+    if volume_ml < 0 or orifice_diameter_cm <= 0:
+        raise RainValueError("Volumen y diámetro deben ser positivos.")
+    area = Decimal(str(math.pi)) * (orifice_diameter_cm / 2) ** 2
+    return (volume_ml / area * 10).quantize(Decimal("0.1"))
 
 
 def is_extreme(mm: Decimal) -> bool:
@@ -112,6 +151,8 @@ class Summary:
 
 
 def summarize(days: list[DayValue]) -> Summary:
+    # Un día con solo un reporte ("llovió" sin medir) no es dato de mm ni faltante a efectos de totales: queda fuera
+    # de days_with_data y de days_missing (days_in_period los incluye).
     valid = [d for d in days if d.status in VALID_FOR_TOTALS]
     total = sum((d.mm for d in valid), Decimal("0"))
     n = len(days)

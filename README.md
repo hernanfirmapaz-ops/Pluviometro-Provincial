@@ -24,6 +24,10 @@ Registro, historial y trazabilidad de lluvias medidas en pluviómetros. Lanzamie
 | Historial | Períodos (7 y 30 días, mes, mes anterior, año, 12 meses, fechas a elección); calendario mensual con colores; gráfico diario + acumulado; tabla; resumen por mes con meses incompletos marcados; CSV del período |
 | Pluviómetros | Lista, edición (nombre, código, estado, observaciones) y cambio de ubicación con GPS o mapa, auditado |
 | Mapa de aportes | Público, sin cuenta (`/#mapa`): pluviómetros compartidos con lluvia de hoy, 7 y 30 días; ficha con barras de 30 días; lista de aportes ordenada; resumen de red (mediana, promedio, mín–máx). Ubicación aproximada (~2 km), solo nombre del establecimiento |
+| Departamentos | Límites del IGN siempre visibles; vista "Departamentos" con color por mediana, etiqueta y ficha (pluviómetros con dato, mediana, mín–máx); cada pluviómetro sabe su departamento |
+| Mapa | Marcadores agrupados cuando están cerca; límite de 120 consultas/min por IP a la API pública |
+| Medidores | Punto de medición con **pluviómetro, lata, balde/botella** (ml → mm con el ancho de la boca) **o sin medidor**. "Rebalsó" (≥), "llovió menos de 1 mm" y avisos "llovió / no llovió" sin medir, que nunca suman mm. Guía para medir con una lata |
+| Red oficial REM | 59 estaciones de la REM San Luis (ULP) con departamento y altura; serie de Villa Mercedes 2007–2026 sin ceros falsos; vista **Red REM** en el mapa (cuadrados, tabla ordenable, ficha de 30 días con media anual); importación diaria de toda la red con horas registradas, días parciales (*) y extremos sin respaldo de vecinas (⚠); carga manual del CSV. Relevamiento y tabla de referencia: [`docs/REM.md`](docs/REM.md) |
 | Administrador | Estadísticas y descarga de **todas** las mediciones (incluye privadas) con coordenadas exactas. Asignar rol: `python -m app.cli make-admin correo@dominio` |
 | Frontend | React + TS + Vite, móvil primero, barra inferior: Cargar · Historial · Mapa · Pluviómetros |
 
@@ -40,7 +44,7 @@ Documentación interactiva de la API: http://localhost:8000/docs
 ## Tests
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && pytest -q   # 39 tests API y dominio
+cd backend && pip install -r requirements-dev.txt && pytest -q   # 46 tests API y dominio
 cd frontend && npm test                                           # 12 tests (cola offline, períodos)
 python e2e/test_offline.py     # e2e sin señal
 python e2e/test_segundo_plano.py  # e2e envío con la app cerrada   (API en :8000 + `npx vite preview --port 4173`)
@@ -72,9 +76,9 @@ frontend/src/
 `GET /observations/{id}` · `POST /observations/{id}/corrections|reject` · `GET /observations/{id}/revisions` ·
 `GET /analytics/gauge/{id}/daily|summary|monthly?from&to` · `GET /exports/gauge/{id}.csv?from&to`
 
-Público (sin token): `GET /public/gauges` · `GET /public/gauges/{id}/daily?from&to` · `GET /public/network-summary?from&to`
+Público (sin token): `GET /public/gauges` · `GET /public/gauges/{id}/daily?from&to` · `GET /public/network-summary?from&to` · `GET /public/territories` · `GET /public/department-summary?from&to` · `GET /public/rem/stations?on&days` · `GET /public/rem/stations/{n}/daily?from&to`
 
-Administrador: `GET /admin/stats` · `GET /admin/observations.csv?from&to`
+Administrador: `GET /admin/stats` · `GET /admin/observations.csv?from&to` · `POST /admin/rem/import?days&from` (o `X-Import-Token`) · `POST /admin/rem/upload?external_id` · `GET /admin/rem/runs`
 
 ## Despliegue
 

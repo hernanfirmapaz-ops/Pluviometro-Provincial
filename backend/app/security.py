@@ -62,3 +62,14 @@ def current_user(cred: HTTPAuthorizationCredentials | None = Depends(_bearer),
     if not user or user.status != "ACTIVE":
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuario no válido.")
     return user
+
+
+def user_from_authorization(authorization: str | None, db: Session) -> User | None:
+    """Usuario a partir de un encabezado 'Bearer …', o None (sin lanzar error)."""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        return None
+    try:
+        user = db.get(User, decode_token(authorization.split(" ", 1)[1], "access"))
+    except HTTPException:
+        return None
+    return user if user and user.status == "ACTIVE" else None

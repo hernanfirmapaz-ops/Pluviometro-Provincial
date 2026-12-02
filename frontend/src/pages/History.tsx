@@ -9,10 +9,7 @@ type View = "cal" | "graf" | "tabla" | "mes";
 const VIEWS: { id: View; label: string }[] = [
   { id: "cal", label: "Calendario" }, { id: "graf", label: "Gráfico" }, { id: "tabla", label: "Tabla" }, { id: "mes", label: "Por mes" },
 ];
-const LABEL: Record<string, string> = {
-  RECORDED_RAIN: "Lluvia", RECORDED_ZERO: "0 mm registrados", MISSING: "Sin medición",
-  PENDING_REVIEW: "En revisión", REJECTED: "Invalidado",
-};
+import { dayLabel, dayText } from "../lib/reading";
 
 export default function History() {
   const today = todayAR();
@@ -109,7 +106,7 @@ export default function History() {
         <table className="hist"><thead><tr><th>Fecha</th><th className="n">mm</th><th>Estado</th></tr></thead>
           <tbody>{[...days].reverse().map((d) => (
             <tr key={d.date} className={d.status === "MISSING" ? "missing" : ""}>
-              <td>{d.date}</td><td className="n">{d.status === "MISSING" ? "—" : fmtMM(d.rainfall_mm)}</td><td>{LABEL[d.status]}</td>
+              <td>{d.date}</td><td className="n">{dayText(d)}</td><td>{dayLabel(d)}</td>
             </tr>))}</tbody></table>)}
       {view === "mes" && <Monthly months={months} />}
 
@@ -140,9 +137,9 @@ function Calendar({ month, days, today, onPrev, onNext }: { month: string; days:
           if (iso > today || !d) return <div key={i} className="cell fut"><span>{Number(iso.slice(8))}</span></div>;
           const c = rainClass(d);
           return (
-            <div key={i} className={`cell r${c}${iso === today ? " hoy" : ""}`} title={`${iso}: ${LABEL[d.status]}`}>
+            <div key={i} className={`cell r${c}${iso === today ? " hoy" : ""}`} title={`${iso}: ${dayLabel(d)}`}>
               <span>{Number(iso.slice(8))}</span>
-              <b>{c === -1 ? "—" : fmtMM(d.rainfall_mm)}</b>
+              <b>{c === -1 ? (d.status === "REPORTED_RAIN" ? "💧" : d.status === "REPORTED_DRY" ? "·" : "—") : dayText(d)}</b>
             </div>);
         })}
       </div>
