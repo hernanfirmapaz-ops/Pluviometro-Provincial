@@ -45,6 +45,22 @@ class Establishment(Base):
     gauges: Mapped[list["Gauge"]] = relationship(back_populates="establishment")
 
 
+class Territory(Base):
+    """Provincia, departamento, municipio, cuenca o zona propia (SDD §11). Geometría en GeoJSON (EPSG:4326)."""
+    __tablename__ = "territories"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(160))
+    official_name: Mapped[str | None] = mapped_column(String(160))
+    territory_type: Mapped[str] = mapped_column(String(20), index=True)  # PROVINCE|DEPARTMENT|MUNICIPALITY|LOCALITY|CUSTOM_ZONE|BASIN
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("territories.id"))
+    official_code: Mapped[str | None] = mapped_column(String(40))
+    seat: Mapped[str | None] = mapped_column(String(160))  # cabecera
+    boundary: Mapped[dict] = mapped_column(JSON)
+    source_name: Mapped[str] = mapped_column(String(255))
+    source_version: Mapped[str | None] = mapped_column(String(120))
+    source_date: Mapped[str | None] = mapped_column(String(60))
+
+
 class Gauge(Base):
     __tablename__ = "gauges"
     __table_args__ = (UniqueConstraint("establishment_id", "code"),)
@@ -61,6 +77,7 @@ class Gauge(Base):
     lon: Mapped[float] = mapped_column(Float)
     location_source: Mapped[str] = mapped_column(String(10), default="MANUAL")  # GPS|MAP|MANUAL
     location_accuracy_m: Mapped[int | None] = mapped_column(Integer)
+    territory_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("territories.id"), index=True)  # departamento
     elevation_m: Mapped[float | None] = mapped_column(Float)
     installed_at: Mapped[date | None] = mapped_column(Date)
     decommissioned_at: Mapped[date | None] = mapped_column(Date)

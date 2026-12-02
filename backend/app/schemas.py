@@ -99,6 +99,7 @@ class GaugeOut(BaseModel):
     location_accuracy_m: int | None = None
     notes: str | None = None
     establishment_name: str = ""
+    department_name: str | None = None
     warnings: list[str] = []
 
 
@@ -213,6 +214,8 @@ class PublicGaugeOut(BaseModel):
     lat: float = Field(description="Latitud APROXIMADA (celda de ~2 km)")
     lon: float = Field(description="Longitud APROXIMADA (celda de ~2 km)")
     location_precision: str = "APPROX_2KM"
+    department_id: uuid.UUID | None = None
+    department_name: str | None = None
     gauge_type: str
     last_observation_date: date | None
     last_rainfall_mm: Decimal | None
@@ -232,3 +235,38 @@ class NetworkSummaryOut(BaseModel):
     min: float | None
     max: float | None
     note: str = "Resume acumulados por estación. No es la suma de lluvia de la región."
+
+
+class TerritoryOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    short_name: str
+    label_lat: float
+    label_lon: float
+    seat: str | None
+    territory_type: str
+    geometry: dict
+
+
+class TerritoriesOut(BaseModel):
+    attribution: str
+    territories: list[TerritoryOut]
+
+
+class DepartmentSummaryOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    stations_public: int
+    stations_with_data: int
+    median: float | None
+    mean: float | None
+    min: float | None
+    max: float | None
+
+
+class DepartmentSummariesOut(BaseModel):
+    date_from: date
+    date_to: date
+    note: str = ("Resumen de los acumulados de cada pluviómetro del departamento (mediana, promedio, mínimo, máximo). "
+                 "No es la lluvia total caída en el departamento.")
+    departments: list[DepartmentSummaryOut]

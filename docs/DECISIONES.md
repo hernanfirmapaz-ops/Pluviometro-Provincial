@@ -29,11 +29,16 @@
 | D24 | Administradores por variable `ADMIN_EMAILS` (además del CLI) | El plan gratuito de Render no da consola; el rol lo controla quien administra el servidor | — |
 | D25 | Distribución por **link de WhatsApp** (PWA instalable), sin Play Store por ahora | Decisión de Hernán (01/12/2026): evita USD 25, prueba cerrada de 14 días con 12 testers y republicar con cada cambio | Si se necesita presencia en tienda → empaquetar con PWABuilder (TWA) sin reescribir |
 | D26 | **Envío en segundo plano** (Background Sync): el service worker envía la cola cuando vuelve la señal aunque la app esté cerrada. Usa una copia de la sesión (tokens, nunca la contraseña) en IndexedDB que se borra al salir | Pedido de Hernán (02/12/2026). Solo Chrome/Android; en iPhone se envía al abrir la app | — |
+| D27 | **Departamentos de San Luis** del IGN (SIG 250, 9 departamentos), simplificados a ~200 m, guardados en `territories` con geometría PostGIS. Cada pluviómetro queda asignado a su departamento por su punto **exacto** (se recalcula al moverlo) | SDD §5.5 y §9.4: copia versionada local, sin depender de un servicio remoto. Superficie calculada 75.661 km² (oficial ≈ 76.748 km²: diferencia por la simplificación y la versión) | Al pasar a la base Georef/IGN vigente o agregar municipios |
+| D28 | Resumen por departamento = mediana, promedio, mín. y máx. de los pluviómetros **compartidos** con dato, con "con dato / total". Un departamento sin mediciones dice "s/d", nunca 0 | SDD §5.5: no sumar entre estaciones ni presentar volumen territorial | — |
+| D29 | **Agrupación de marcadores** (leaflet.markercluster) hasta zoom 11 | SDD §5.3 | — |
+| D30 | **Límite de consultas** a `/api/v1/public/*`: 120 por minuto por IP (variable `PUBLIC_RATE_PER_MINUTE`), 429 con `Retry-After`. Límites de departamentos con caché de 1 día | El mapa es público sin cuenta (D19) | Si hay más de un proceso de API: pasar a un contador compartido (Redis) |
 
 ## Pendiente de Fase 2
-- Límites de departamentos (Georef/IGN) y resumen por departamento.
-- Agrupar marcadores cercanos (cluster) cuando haya muchos pluviómetros.
-- Límite de consultas al mapa público.
+- ~~Límites y resumen por departamento~~ ✅ 02/12/2026.
+- ~~Agrupar marcadores cercanos~~ ✅ 02/12/2026.
+- ~~Límite de consultas al mapa público~~ ✅ 02/12/2026.
+- Capa de cobertura (distancia a la estación con dato más cercana) — SDD §5.4, antes de cualquier mapa interpolado.
 
 ## Pendiente de Fase 1 (próximas entregas)
 - ~~PWA instalable + cola offline~~ ✅ 01/12/2026 (prueba e2e `e2e/test_offline.py`).
