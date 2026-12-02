@@ -4,14 +4,16 @@ Requiere: API en :8000 (Postgres) y `npm run build && npx vite preview --port 41
 Uso: python e2e/test_offline.py   (datos de prueba marcados DEMO)
 """
 import os, sys, uuid
-from datetime import date, timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 
 URL = os.environ.get("APP_URL", "http://localhost:4173")
 CHROME = os.environ.get("CHROME")  # opcional: ruta a Chrome del sistema
 SHOTS = os.environ.get("SHOTS", "/tmp/shots")
 os.makedirs(SHOTS, exist_ok=True)
-d = lambda n: (date.today() - timedelta(days=n)).isoformat()
+_hoy = datetime.now(ZoneInfo("America/Argentina/San_Luis")).date()  # misma fecha que usa la app
+d = lambda n: (_hoy - timedelta(days=n)).isoformat()
 
 with sync_playwright() as p:
     b = p.chromium.launch(**({"executable_path": CHROME} if CHROME else {}))

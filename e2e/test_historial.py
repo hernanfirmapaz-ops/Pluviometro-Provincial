@@ -3,13 +3,14 @@
 Requiere API en :8000 y `npx vite preview --port 4173`. Datos de prueba marcados DEMO.
 """
 import os, uuid
-from datetime import date, timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 
 URL = os.environ.get("APP_URL", "http://localhost:4173")
 CHROME = os.environ.get("CHROME")
 SHOTS = os.environ.get("SHOTS", "/tmp/shots"); os.makedirs(SHOTS, exist_ok=True)
-today = date.today()
+today = datetime.now(ZoneInfo("America/Argentina/San_Luis")).date()  # misma fecha que usa la app
 ago = lambda n: (today - timedelta(days=n)).isoformat()
 
 # Serie sintética: lluvias, ceros y huecos (días sin medición) en este mes y los dos anteriores.
