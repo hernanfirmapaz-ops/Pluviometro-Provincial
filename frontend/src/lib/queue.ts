@@ -1,4 +1,4 @@
-import { tx } from "./idb";
+import { openDB, tx } from "./idb";
 
 // Cola offline de mediciones (SDD §13).
 // - Cada lectura lleva client_operation_id: reenviarla nunca la duplica (la API es idempotente).
@@ -38,6 +38,9 @@ export interface Store {
   all(): Promise<Pending[]>;
   put(p: Pending): Promise<void>;
   del(id: string): Promise<void>;
+  /** Modifica una pendiente solo si todavía existe (atómico). Evita "revivir" una lectura que otro
+   *  proceso (la pantalla o el service worker) ya envió y borró. */
+  update(id: string, patch: Partial<Pending>): Promise<boolean>;
 }
 
 export function memoryStore(): Store {
@@ -46,6 +49,7 @@ export function memoryStore(): Store {
     all: async () => [...m.values()].map((p) => ({ ...p })),
     put: async (p) => { m.set(p.client_operation_id, { ...p }); },
     del: async (id) => { m.delete(id); },
+    update: async (id, patch) => { const p = m.get(id); if (!p) return false; m.set(id, { ...p, ...patch }); return true; },
   };
 }
 
@@ -54,6 +58,15 @@ export function idbStore(): Store {
     all: () => tx<Pending[]>("pending", "readonly", (s) => s.getAll() as IDBRequest<Pending[]>),
     put: async (p) => { await tx("pending", "readwrite", (s) => s.put(p)); },
     del: async (id) => { await tx("pending", "readwrite", (s) => s.delete(id)); },
+    update: async (id, patch) => {
+      const d = await openDB();
+      return new Promise<boolean>((res, rej) => {
+        const t = d.transaction("pending", "readwrite"); const st = t.objectStore("pending"); let ok = false;
+        const g = st.get(id);
+        g.onsuccess = () => { if (g.result) { st.put({ ...g.result, ...patch }); ok = true; } };
+        t.oncomplete = () => res(ok); t.onerror = () => rej(t.error);
+      });
+    },
   };
 }
 
@@ -129,13 +142,14 @@ export class Queue {
       if (res.kind === "ok") { await this.store.del(p.client_operation_id); done++; continue; }
       if (res.kind === "network" || res.kind === "auth") {
         const attempts = p.attempts + 1;
-        await this.store.put({ ...p, attempts, next_try_at: this.now() + backoff(attempts),
+        await this.store.update(p.client_operation_id, { attempts, next_try_at: this.now() + backoff(attempts),
           message: res.kind === "auth" ? "Iniciá sesión para sincronizar." : undefined });
         break; // sin red o sin sesión: no tiene sentido probar las demás ahora
       }
-      if (res.kind === "conflict") await this.store.put({ ...p, status: "CONFLICT", message: res.message, existing: res.existing });
-      else if (res.kind === "extreme") await this.store.put({ ...p, status: "NEEDS_CONFIRM", message: res.message });
-      else await this.store.put({ ...p, status: "ERROR", message: res.message });
+      const id = p.client_operation_id;
+      if (res.kind === "conflict") await this.store.update(id, { status: "CONFLICT", message: res.message, existing: res.existing });
+      else if (res.kind === "extreme") await this.store.update(id, { status: "NEEDS_CONFIRM", message: res.message });
+      else await this.store.update(id, { status: "ERROR", message: res.message });
     }
     this.emit();
     return done;
@@ -144,7 +158,7 @@ export class Queue {
   async confirmExtreme(user_id: string, id: string) {
     const p = (await this.list(user_id)).find((x) => x.client_operation_id === id);
     if (!p) return;
-    await this.store.put({ ...p, confirm_extreme: true, status: "PENDING", next_try_at: 0, message: undefined });
+    await this.store.update(id, { confirm_extreme: true, status: "PENDING", next_try_at: 0, message: undefined });
     return this.sync(user_id, true);
   }
 

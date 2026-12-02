@@ -102,4 +102,17 @@ describe("cola offline", () => {
     const before = s.calls(); await q.sync("u1", true);
     expect(s.calls() - before).toBe(1);
   });
+
+  it("pantalla y service worker sincronizando a la vez no reviven ni duplican lecturas", async () => {
+    const s = fakeServer(); const st = memoryStore();
+    const pantalla = new Queue(st, s.send), sw = new Queue(st, s.send);
+    s.setOnline(false); for (const n of [1, 2, 3]) await pantalla.submit(reading(n)); s.setOnline(true);
+    // El service worker arranca con la lista vieja: simulamos que el envío de la pantalla ocurre en el medio.
+    const lenta: typeof s.send = async (p) => { await pantalla.sync("u1", true); return { kind: "network" }; };
+    await new Queue(st, lenta).sync("u1", true);
+    expect(await st.all()).toHaveLength(0);   // no reaparece como "pendiente" algo ya enviado
+    await sw.sync("u1", true);
+    expect(await st.all()).toHaveLength(0);
+    expect(s.rows()).toBe(3);
+  });
 });
