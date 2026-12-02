@@ -139,3 +139,14 @@ def test_cors_y_url_de_base():
     from app.config import Settings
     s = Settings(cors_origins="pluvio-web.onrender.com, https://otro.ar/", jwt_secret="x" * 40)
     assert s.cors_list == ["https://pluvio-web.onrender.com", "https://otro.ar"]
+
+
+def test_limite_de_consultas_publicas(client, monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "public_rate_per_minute", 5)
+    codes = [client.get(f"{API}/public/gauges").status_code for _ in range(7)]
+    assert codes[:5] == [200] * 5 and codes[5:] == [429, 429]
+    r = client.get(f"{API}/public/territories")
+    assert r.status_code == 429 and int(r.headers["retry-after"]) >= 1 and "Demasiadas" in r.json()["detail"]
+    h = register(client, "lim@ejemplo.com.ar")
+    assert client.get(f"{API}/gauges", headers=h).status_code == 200, "la API con cuenta no se limita"

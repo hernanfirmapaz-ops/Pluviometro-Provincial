@@ -98,3 +98,14 @@ a.wa{background:#1f8a4c;color:#fff}a.wa svg{width:22px;height:22px;fill:currentC
 .invite{margin-top:24px}.invite h2{margin:0}.invite p{margin:0}
 .install{display:flex;gap:8px;align-items:flex-start;background:light-dark(#e8f1fb,#16283d);border:1px solid light-dark(#b6d0ef,#2a4a6e);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:15px}
 .installtxt{flex:1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.install button{min-height:40px}
+/* fase 2: departamentos y agrupación */
+.seg{display:inline-grid;grid-auto-flow:column;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.seg button{background:transparent;color:var(--ink);border-radius:0;min-height:40px;padding:0 14px;font-size:15px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.cl{width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid var(--agua);display:grid;place-items:center;align-content:center;
+  box-shadow:0 1px 5px #0006;line-height:1;color:#0d2a4a;font-family:system-ui,sans-serif}
+.cl b{font-size:16px}.cl span{font-size:9px;color:#56616b}
+.deplbl-wrap{display:grid;place-items:center;background:none;border:0}
+.deplbl{display:grid;justify-items:center;white-space:nowrap;pointer-events:auto;
+  background:rgba(255,255,255,.9);border-radius:6px;padding:1px 6px;line-height:1.2;color:#14181b;font-family:system-ui,sans-serif;box-shadow:0 1px 3px #0002}
+.deplbl span{font-size:10px;color:#56616b}.deplbl b{font-size:12px}

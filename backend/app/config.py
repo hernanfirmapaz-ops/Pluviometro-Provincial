@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     default_timezone: str = "America/Argentina/San_Luis"
     # Correos que reciben el rol administrador al registrarse o iniciar sesión (separados por coma).
     admin_emails: str = ""
+    # Consultas por minuto y por IP a la API pública (mapa sin cuenta). 0 = sin límite.
+    public_rate_per_minute: int = 120
 
     @property
     def admin_email_set(self) -> set[str]:

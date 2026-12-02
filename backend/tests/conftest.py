@@ -19,6 +19,11 @@ def client():
     eng = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(eng)
     TestSession = sessionmaker(bind=eng, autoflush=False, expire_on_commit=False)
+    # Departamentos de San Luis, como los carga la migración 0003.
+    from app.domain.territory import read_departments
+    from app.models import Territory
+    with TestSession() as s:
+        s.add_all([Territory(**d) for d in read_departments()]); s.commit()
 
     def _db():
         s = TestSession()
@@ -27,6 +32,8 @@ def client():
         finally:
             s.close()
 
+    from app import ratelimit
+    ratelimit.reset()
     app.dependency_overrides[get_db] = _db
     yield TestClient(app)
     app.dependency_overrides.clear()
