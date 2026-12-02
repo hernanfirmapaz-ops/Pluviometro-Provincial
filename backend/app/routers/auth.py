@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -19,7 +21,8 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
     email = body.email.lower()
     if db.scalar(select(User).where(func.lower(User.email) == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Ese correo ya tiene cuenta.")
-    u = User(email=email, display_name=body.display_name.strip(), password_hash=hash_password(body.password))
+    u = User(email=email, display_name=body.display_name.strip(), password_hash=hash_password(body.password),
+             share_consent_at=datetime.now(timezone.utc) if body.share_consent else None)
     db.add(u)
     db.commit()
     return _tokens(u)

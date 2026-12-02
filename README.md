@@ -23,7 +23,9 @@ Registro, historial y trazabilidad de lluvias medidas en pluviómetros. Lanzamie
 | Sin señal | Las lecturas se guardan en el celular (IndexedDB) y se envían solas al volver la señal, sin duplicar. Conflictos y valores altos quedan a la vista para decidir |
 | Historial | Períodos (7 y 30 días, mes, mes anterior, año, 12 meses, fechas a elección); calendario mensual con colores; gráfico diario + acumulado; tabla; resumen por mes con meses incompletos marcados; CSV del período |
 | Pluviómetros | Lista, edición (nombre, código, estado, observaciones) y cambio de ubicación con GPS o mapa, auditado |
-| Frontend | React + TS + Vite, móvil primero, barra inferior: Cargar · Historial · Pluviómetros |
+| Mapa de aportes | Público, sin cuenta (`/#mapa`): pluviómetros compartidos con lluvia de hoy, 7 y 30 días; ficha con barras de 30 días; lista de aportes ordenada; resumen de red (mediana, promedio, mín–máx). Ubicación aproximada (~2 km), solo nombre del establecimiento |
+| Administrador | Estadísticas y descarga de **todas** las mediciones (incluye privadas) con coordenadas exactas. Asignar rol: `python -m app.cli make-admin correo@dominio` |
+| Frontend | React + TS + Vite, móvil primero, barra inferior: Cargar · Historial · Mapa · Pluviómetros |
 
 ## Desarrollo local
 
@@ -38,10 +40,11 @@ Documentación interactiva de la API: http://localhost:8000/docs
 ## Tests
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && pytest -q   # 32 tests API y dominio
+cd backend && pip install -r requirements-dev.txt && pytest -q   # 39 tests API y dominio
 cd frontend && npm test                                           # 12 tests (cola offline, períodos)
 python e2e/test_offline.py     # e2e sin señal   (API en :8000 + `npx vite preview --port 4173`)
 python e2e/test_historial.py   # e2e historial y pluviómetros
+python e2e/test_mapa.py        # e2e mapa público, privacidad y admin (requiere DATABASE_URL)
 ```
 
 En GitHub, cada PR corre todo automáticamente, incluida la migración contra PostGIS y la prueba sin señal.
@@ -66,7 +69,11 @@ frontend/src/
 `POST /auth/register|login|refresh|logout` · `GET /me` · `GET|POST /establishments` · `GET|PATCH /establishments/{id}` ·
 `GET|POST /gauges` · `GET|PATCH /gauges/{id}` · `GET /gauges/{id}/observations?from&to` · `POST /observations` ·
 `GET /observations/{id}` · `POST /observations/{id}/corrections|reject` · `GET /observations/{id}/revisions` ·
-`GET /analytics/gauge/{id}/daily|summary?from&to` · `GET /exports/gauge/{id}.csv?from&to`
+`GET /analytics/gauge/{id}/daily|summary|monthly?from&to` · `GET /exports/gauge/{id}.csv?from&to`
+
+Público (sin token): `GET /public/gauges` · `GET /public/gauges/{id}/daily?from&to` · `GET /public/network-summary?from&to`
+
+Administrador: `GET /admin/stats` · `GET /admin/observations.csv?from&to`
 
 ## Despliegue
 

@@ -8,7 +8,7 @@ import uuid
 from datetime import date, datetime, time, timezone
 from decimal import Decimal
 
-from sqlalchemy import (JSON, Date, DateTime, Float, ForeignKey, Integer, Numeric, String, Text, Time,
+from sqlalchemy import (JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, Numeric, String, Text, Time,
                         UniqueConstraint, Uuid)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -28,6 +28,8 @@ class User(Base):
     timezone: Mapped[str] = mapped_column(String(64), default="America/Argentina/San_Luis")
     locale: Mapped[str] = mapped_column(String(16), default="es-AR")
     status: Mapped[str] = mapped_column(String(16), default="ACTIVE")
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    share_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
@@ -63,7 +65,7 @@ class Gauge(Base):
     installed_at: Mapped[date | None] = mapped_column(Date)
     decommissioned_at: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(16), default="ACTIVE")
-    visibility: Mapped[str] = mapped_column(String(20), default="PRIVATE")  # PRIVATE|SHARED|PUBLIC_APPROX
+    visibility: Mapped[str] = mapped_column(String(20), default="PUBLIC_APPROX")  # PRIVATE|SHARED|PUBLIC_APPROX
     day_boundary_local: Mapped[time] = mapped_column(Time, default=time(0, 0))
     timezone: Mapped[str] = mapped_column(String(64), default="America/Argentina/San_Luis")
     notes: Mapped[str | None] = mapped_column(Text)

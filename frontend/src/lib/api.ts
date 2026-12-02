@@ -35,7 +35,7 @@ const tok = {
   set: (a: string, r: string) => { ls.set("pl_a", a); ls.set("pl_r", r); },
   clear: () => { ls.del("pl_a"); ls.del("pl_r"); },
 };
-export type Me = { id: string; display_name: string; email: string };
+export type Me = { id: string; display_name: string; email: string; is_admin: boolean; share_consent_at: string | null };
 export const isLogged = () => !!tok.get("r");
 export const cachedMe = (): Me | null => { try { return JSON.parse(ls.get("pl_me") ?? "null"); } catch { return null; } };
 export const logout = () => { tok.clear(); for (const k of ["pl_me", "pl_gauges", "pl_last_gauge"]) ls.del(k);
@@ -63,8 +63,8 @@ async function req<T>(path: string, init: RequestInit = {}, retry = true): Promi
 const post = <T,>(p: string, b: unknown) => req<T>(p, { method: "POST", body: JSON.stringify(b) });
 
 export const api = {
-  async register(email: string, password: string, display_name: string) {
-    const t = await post<any>("/auth/register", { email, password, display_name }); tok.set(t.access_token, t.refresh_token);
+  async register(email: string, password: string, display_name: string, share_consent = true) {
+    const t = await post<any>("/auth/register", { email, password, display_name, share_consent }); tok.set(t.access_token, t.refresh_token);
   },
   async login(email: string, password: string) {
     const t = await post<any>("/auth/login", { email, password }); tok.set(t.access_token, t.refresh_token);
@@ -86,6 +86,9 @@ export const api = {
   createGauge: (b: object) => post<Gauge>("/gauges", b),
   patchGauge: (id: string, b: object) => req<Gauge>(`/gauges/${id}`, { method: "PATCH", body: JSON.stringify(b) }),
   monthly: (g: string, f: string, t: string) => req<Month[]>(`/analytics/gauge/${g}/monthly?from=${f}&to=${t}`),
+  adminStats: () => req<{ users: number; gauges: number; gauges_public: number; observations: number;
+    last_observation_date: string | null }>("/admin/stats"),
+  adminCsv: (f: string, t: string) => req<string>(`/admin/observations.csv?from=${f}&to=${t}`),
   createObservation: (b: object) => post<Observation>("/observations", b),
   correct: (id: string, rainfall_mm: string, reason: string) =>
     post<Observation>(`/observations/${id}/corrections`, { rainfall_mm, reason }),
@@ -126,4 +129,18 @@ export const fmtMM = (v: string | number | null) =>
 export const lastGauge = {
   get: () => { try { return localStorage.getItem("pl_last_gauge") ?? ""; } catch { return ""; } },
   set: (id: string) => { try { localStorage.setItem("pl_last_gauge", id); } catch {} },
+};
+
+export type PeriodAgg = { total_mm: string | null; days_with_data: number; days_in_period: number };
+export type PublicGauge = { id: string; establishment_name: string; name: string; lat: number; lon: number;
+  location_precision: string; gauge_type: string; last_observation_date: string | null; last_rainfall_mm: string | null;
+  day_status: DayStatus; day_mm: string | null; d7: PeriodAgg; d30: PeriodAgg };
+export type NetworkSummary = { stations_public: number; stations_with_data: number; mean: number | null;
+  median: number | null; min: number | null; max: number | null; note: string };
+
+/** Mapa de aportes: no requiere cuenta. */
+export const publicApi = {
+  gauges: () => req<PublicGauge[]>("/public/gauges"),
+  daily: (id: string, f: string, t: string) => req<Day[]>(`/public/gauges/${id}/daily?from=${f}&to=${t}`),
+  summary: (f: string, t: string) => req<NetworkSummary>(`/public/network-summary?from=${f}&to=${t}`),
 };

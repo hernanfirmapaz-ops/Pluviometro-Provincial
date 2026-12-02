@@ -24,7 +24,8 @@ export default function Gauges({ online, onNew }: { online: boolean; onNew: () =
               <div className="row between">
                 <div><h2>{g.name} <span className="mut">· {g.code}</span></h2>
                   <p className="mut">{g.establishment_name}</p></div>
-                <span className={"badge s-" + g.status}>{STATUS[g.status] ?? g.status}</span>
+                <div className="badges"><span className={"badge s-" + g.status}>{STATUS[g.status] ?? g.status}</span>
+                  <span className={"badge " + (g.visibility === "PUBLIC_APPROX" ? "v-pub" : "")}>{g.visibility === "PUBLIC_APPROX" ? "En el mapa" : "Privado"}</span></div>
               </div>
               <p className="mut">{g.lat.toFixed(5)}, {g.lon.toFixed(5)} · {SRC[g.location_source] ?? g.location_source}
                 {g.location_accuracy_m != null ? ` ±${g.location_accuracy_m} m` : ""}</p>
@@ -42,6 +43,7 @@ function EditGauge({ g, onDone }: { g: Gauge; onDone: () => void }) {
   const [code, setCode] = useState(g.code);
   const [status, setStatus] = useState(g.status);
   const [notes, setNotes] = useState(g.notes ?? "");
+  const [share, setShare] = useState(g.visibility === "PUBLIC_APPROX");
   const [pos, setPos] = useState<Pos>({ lat: g.lat, lon: g.lon, src: g.location_source as Pos["src"] });
   const [moved, setMoved] = useState(false);
   const [msg, setMsg] = useState("");
@@ -53,6 +55,7 @@ function EditGauge({ g, onDone }: { g: Gauge; onDone: () => void }) {
     if (code !== g.code) body.code = code;
     if (status !== g.status) body.status = status;
     if (notes !== (g.notes ?? "")) body.notes = notes || null;
+    if (share !== (g.visibility === "PUBLIC_APPROX")) body.visibility = share ? "PUBLIC_APPROX" : "PRIVATE";
     if (moved) Object.assign(body, { lat: pos.lat, lon: pos.lon, location_source: pos.src,
       location_accuracy_m: pos.acc ? Math.round(pos.acc) : null });
     if (!Object.keys(body).length) { onDone(); return; }
@@ -69,6 +72,8 @@ function EditGauge({ g, onDone }: { g: Gauge; onDone: () => void }) {
         <label>Estado<select value={status} onChange={(e) => setStatus(e.target.value)}>
           {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label>Observaciones<input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej.: entre árboles, a 2 m del molino" /></label>
+        <label className="check"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
+          <span>Compartir en el mapa de lluvias de la red (establecimiento y ubicación aproximada ±2 km). Si lo desactivás, deja de verse en el mapa; tus datos no se borran.</span></label>
         <h2>Ubicación</h2>
         <MapPicker value={pos} onChange={(p) => { setPos(p); setMoved(true); }} />
         {moved && <p className="warn">La ubicación cambia desde ahora. Las mediciones anteriores no se modifican y el cambio queda registrado.</p>}

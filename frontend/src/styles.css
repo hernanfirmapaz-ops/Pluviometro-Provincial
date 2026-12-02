@@ -70,3 +70,24 @@ tr.missing td{color:var(--mut);font-style:italic}
 .badge{font-size:13px;padding:3px 10px;border-radius:12px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
 .badge.s-ACTIVE{background:#e3f1e4;color:#1d5c22;border-color:#b9dcbc}
 .picker{display:grid;gap:8px}
+/* fase 2: mapa de aportes */
+.bnav{grid-template-columns:repeat(4,1fr)}
+.bigmap{height:min(62vh,520px);margin:12px 0 6px}
+.mk{display:grid;place-items:center;width:46px;height:26px;border-radius:13px;font:700 13px/1 system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px #0007;white-space:nowrap}
+.mk.r-1{background:#f1f3f5;color:#56616b;border-style:dashed;border-color:#9aa6b0}.mk.r0{background:#eef3f8;color:#14181b}
+.mk.r1{background:#d6e6f7;color:#0d2a4a}.mk.r2{background:#a9cbef;color:#0d2a4a}.mk.r3{background:#5f9de0;color:#fff}
+.mk.r4{background:#2a6cc0;color:#fff}.mk.r5{background:#0f3f86;color:#fff}.mk.sel{outline:3px solid #e07b00;outline-offset:1px}
+.legend>span{display:inline-flex;align-items:center;gap:4px}
+.netsum{margin:16px 0}.netsum h2,.ficha h2{margin:0}.netsum p,.ficha p{margin:0}
+.ficha{margin:12px 0;border:2px solid #e07b00}
+.spark{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:end;gap:2px;height:70px;margin-top:6px}
+.spark i{display:block;background:var(--agua);border-radius:2px 2px 0 0;min-height:2px}
+.spark i.m{background:repeating-linear-gradient(45deg,transparent,transparent 3px,var(--line) 3px,var(--line) 5px)}
+.aportes tr{cursor:pointer}.aportes tr.selrow{background:light-dark(#fff3e0,#3a2a12)}
+.rowlink{padding:0;min-height:0;font-weight:700;text-align:left;color:var(--ink)}
+.check{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;font-weight:400}
+.check input{width:24px;height:24px;min-height:24px;margin:2px 0 0}
+.wide{width:100%;margin-top:14px}
+.badges{display:grid;gap:6px;justify-items:end}.badge.v-pub{background:#e3eefb;color:#0d3a73;border-color:#b6d0ef}
+.adminstats{margin:8px 0 16px}
+code{font-size:13px;background:var(--card);padding:1px 4px;border-radius:4px}

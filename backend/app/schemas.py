@@ -12,6 +12,7 @@ class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     display_name: str = Field(min_length=2, max_length=120)
+    share_consent: bool = Field(default=True, description="Acepta compartir sus pluviómetros en el mapa de la red")
 
 
 class LoginIn(BaseModel):
@@ -35,6 +36,8 @@ class UserOut(BaseModel):
     email: str
     display_name: str
     timezone: str
+    is_admin: bool = False
+    share_consent_at: datetime | None = None
 
 
 class EstablishmentIn(BaseModel):
@@ -62,7 +65,7 @@ class GaugeIn(BaseModel):
     resolution_mm: Decimal | None = Field(default=None, gt=0, le=10)
     elevation_m: float | None = None
     installed_at: date | None = None
-    visibility: Literal["PRIVATE", "SHARED", "PUBLIC_APPROX"] = "PRIVATE"
+    visibility: Literal["PRIVATE", "SHARED", "PUBLIC_APPROX"] = "PUBLIC_APPROX"
     day_boundary_local: time = time(0, 0)
     notes: str | None = None
 
@@ -195,3 +198,37 @@ class MonthOut(BaseModel):
     max_daily_mm: Decimal | None
     coverage_pct: float
     complete: bool = Field(description="True si todos los días del mes en el rango tienen dato")
+
+
+class Period(BaseModel):
+    total_mm: Decimal | None = Field(description="Acumulado observado; None si no hubo ningún día con dato")
+    days_with_data: int
+    days_in_period: int
+
+
+class PublicGaugeOut(BaseModel):
+    id: uuid.UUID
+    establishment_name: str
+    name: str
+    lat: float = Field(description="Latitud APROXIMADA (celda de ~2 km)")
+    lon: float = Field(description="Longitud APROXIMADA (celda de ~2 km)")
+    location_precision: str = "APPROX_2KM"
+    gauge_type: str
+    last_observation_date: date | None
+    last_rainfall_mm: Decimal | None
+    day_status: str
+    day_mm: Decimal | None
+    d7: Period
+    d30: Period
+
+
+class NetworkSummaryOut(BaseModel):
+    date_from: date
+    date_to: date
+    stations_public: int
+    stations_with_data: int
+    mean: float | None
+    median: float | None
+    min: float | None
+    max: float | None
+    note: str = "Resume acumulados por estación. No es la suma de lluvia de la región."

@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import MapPicker, { Pos } from "../components/MapPicker";
 import { api, Establishment } from "../lib/api";
 
-export default function NewGauge({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+export default function NewGauge({ onDone, onCancel, shareDefault }: { onDone: () => void; onCancel: () => void; shareDefault: boolean }) {
   const [ests, setEsts] = useState<Establishment[]>([]);
   const [estId, setEstId] = useState("");
   const [newEst, setNewEst] = useState("");
@@ -10,6 +10,7 @@ export default function NewGauge({ onDone, onCancel }: { onDone: () => void; onC
   const [code, setCode] = useState("");
   const [pos, setPos] = useState<Pos | null>(null);
   const [msg, setMsg] = useState("");
+  const [share, setShare] = useState(shareDefault);
 
   useEffect(() => { api.establishments().then((e) => { setEsts(e); if (e[0]) setEstId(e[0].id); }).catch(() => {}); }, []);
 
@@ -20,7 +21,7 @@ export default function NewGauge({ onDone, onCancel }: { onDone: () => void; onC
       let establishment_id = estId;
       if (!establishment_id || newEst) establishment_id = (await api.createEstablishment(newEst || "Mi campo")).id;
       await api.createGauge({ establishment_id, name, code: code || name.slice(0, 20).toUpperCase(),
-        lat: pos.lat, lon: pos.lon, location_source: pos.src, location_accuracy_m: pos.acc ? Math.round(pos.acc) : null });
+        lat: pos.lat, lon: pos.lon, location_source: pos.src, visibility: share ? "PUBLIC_APPROX" : "PRIVATE", location_accuracy_m: pos.acc ? Math.round(pos.acc) : null });
       onDone();
     } catch (err) { setMsg(err instanceof Error ? err.message : "Error al guardar."); }
   }
@@ -38,6 +39,8 @@ export default function NewGauge({ onDone, onCancel }: { onDone: () => void; onC
         <label>Nombre del pluviómetro<input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Ej.: Casco, Lote 12" /></label>
         <label>Código (opcional)<input value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} /></label>
         <MapPicker value={pos} onChange={setPos} />
+        <label className="check"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
+          <span>Compartir en el mapa de lluvias de la red (establecimiento y ubicación aproximada ±2 km)</span></label>
         {msg && <p className="err" role="alert">{msg}</p>}
         <div className="row"><button>Guardar pluviómetro</button><button type="button" className="sec" onClick={onCancel}>Cancelar</button></div>
       </form>

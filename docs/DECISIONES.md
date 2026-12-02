@@ -19,6 +19,17 @@
 | D14 | Resumen mensual marca meses incompletos y muestra "sin datos" (no 0 mm) si no hubo ninguna medición | §6.3: no comparar meses incompletos sin advertencia | — |
 | D15 | Mover un pluviómetro no reasigna mediciones anteriores; el cambio queda en `audit_logs` y la precisión GPS previa se borra | Trazabilidad (§14.3) | Si se pide historial de ubicaciones visible |
 | D16 | Calendario con escala secuencial de azules (<5, 5–15, 15–30, 30–60, ≥60 mm); "sin medición" rayado, distinto de 0 mm | §16.1 y regla cero ≠ faltante | Validar cortes con productores |
+| D17 | **Mediciones compartidas por defecto** en el mapa de la red, con aviso y casilla (marcada) en el registro; se puede desactivar por pluviómetro. Pluviómetros creados antes no se publican | Decisión de Hernán (01/12/2026). Se aparta del SDD §2.1 (privado por defecto) y lo compensa con consentimiento explícito en el registro | Si hay quejas de productores |
+| D18 | Ubicación pública **aproximada (~2 km)**: centro de celda de 0,02° + corrimiento fijo por pluviómetro; no permite reconstruir el punto exacto | Decisión de Hernán; SDD §2.1 y §14.2 | — |
+| D19 | **Mapa público sin cuenta** (link `…/#mapa`) | Decisión de Hernán: mayor difusión | Si se detecta uso abusivo → límite de consultas |
+| D20 | En el mapa solo se muestra **el establecimiento** y el nombre del pluviómetro; nunca nombre ni correo de la persona | Decisión de Hernán | — |
+| D21 | Rol **administrador** (`users.is_admin`), asignado por consola (`python -m app.cli make-admin correo`), con descarga de toda la red y coordenadas exactas. Sin rol, `/admin/*` responde 404 | Hernán usa los datos como fuente; nadie puede auto-asignarse el rol | Fase 3 (roles de organización) |
+| D22 | Resumen de red = mediana, promedio, mín. y máx. de los acumulados de cada pluviómetro con dato; nunca suma | SDD §5.5 y §6.5 | — |
+
+## Pendiente de Fase 2
+- Límites de departamentos (Georef/IGN) y resumen por departamento.
+- Agrupar marcadores cercanos (cluster) cuando haya muchos pluviómetros.
+- Límite de consultas al mapa público.
 
 ## Pendiente de Fase 1 (próximas entregas)
 - ~~PWA instalable + cola offline~~ ✅ 01/12/2026 (prueba e2e `e2e/test_offline.py`).
