@@ -3,13 +3,16 @@
 import { idbStore, Pending, Queue, SendResult } from "./queue";
 const BASE = import.meta.env.VITE_API_URL ?? "/api/v1";
 
-export type Gauge = { id: string; establishment_id: string; code: string; name: string; lat: number; lon: number;
-  location_source: string; status: string; visibility: string; warnings: string[] };
+export type Gauge = { id: string; establishment_id: string; establishment_name: string; code: string; name: string;
+  lat: number; lon: number; location_source: string; location_accuracy_m: number | null; status: string; visibility: string;
+  notes: string | null; warnings: string[] };
+export type Month = { month: string; days_in_period: number; days_with_data: number; days_missing: number;
+  days_with_rain: number; total_observed_mm: string; max_daily_mm: string | null; coverage_pct: number; complete: boolean };
 export type Establishment = { id: string; name: string };
 export type DayStatus = "RECORDED_RAIN" | "RECORDED_ZERO" | "MISSING" | "PENDING_REVIEW" | "REJECTED";
 export type Day = { date: string; status: DayStatus; rainfall_mm: string | null };
 export type Summary = { days_in_period: number; days_with_data: number; days_missing: number; days_with_rain: number;
-  days_zero: number; total_observed_mm: string; max_daily_mm: string | null; coverage_pct: number; label: string };
+  days_zero: number; total_observed_mm: string; max_daily_mm: string | null; mean_per_observed_day_mm: string | null; coverage_pct: number; label: string };
 export type Observation = { id: string; observation_date: string; rainfall_mm: string; measurement_status: string };
 
 export class ApiError extends Error {
@@ -81,6 +84,8 @@ export const api = {
     }
   },
   createGauge: (b: object) => post<Gauge>("/gauges", b),
+  patchGauge: (id: string, b: object) => req<Gauge>(`/gauges/${id}`, { method: "PATCH", body: JSON.stringify(b) }),
+  monthly: (g: string, f: string, t: string) => req<Month[]>(`/analytics/gauge/${g}/monthly?from=${f}&to=${t}`),
   createObservation: (b: object) => post<Observation>("/observations", b),
   correct: (id: string, rainfall_mm: string, reason: string) =>
     post<Observation>(`/observations/${id}/corrections`, { rainfall_mm, reason }),
@@ -117,3 +122,8 @@ export const addDays = (iso: string, n: number) => {
 };
 export const fmtMM = (v: string | number | null) =>
   v === null || v === "" ? "—" : Number(String(v).replace(",", ".")).toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+export const lastGauge = {
+  get: () => { try { return localStorage.getItem("pl_last_gauge") ?? ""; } catch { return ""; } },
+  set: (id: string) => { try { localStorage.setItem("pl_last_gauge", id); } catch {} },
+};

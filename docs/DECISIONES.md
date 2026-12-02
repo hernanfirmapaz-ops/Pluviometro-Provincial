@@ -16,10 +16,13 @@
 | D11 | Cola offline en IndexedDB; reintento exponencial 5 s → 15 min; sincroniza al volver la señal, al abrir y cada 30 s | §13.1. La idempotencia por `client_operation_id` garantiza que reintentar nunca duplica | — |
 | D12 | Conflictos y valores extremos de la cola no se resuelven solos: quedan visibles con "Usar este valor" (corrección auditada) o "Descartar" | §13.2: no sobrescribir ni descartar en silencio | — |
 | D13 | Sin señal se muestran el último historial y totales vistos, con aviso; correcciones, alta de pluviómetros y CSV requieren señal | Evitar mostrar acumulados que no incluyen lo pendiente como si fueran actuales | Fase 1.1 |
+| D14 | Resumen mensual marca meses incompletos y muestra "sin datos" (no 0 mm) si no hubo ninguna medición | §6.3: no comparar meses incompletos sin advertencia | — |
+| D15 | Mover un pluviómetro no reasigna mediciones anteriores; el cambio queda en `audit_logs` y la precisión GPS previa se borra | Trazabilidad (§14.3) | Si se pide historial de ubicaciones visible |
+| D16 | Calendario con escala secuencial de azules (<5, 5–15, 15–30, 30–60, ≥60 mm); "sin medición" rayado, distinto de 0 mm | §16.1 y regla cero ≠ faltante | Validar cortes con productores |
 
 ## Pendiente de Fase 1 (próximas entregas)
 - ~~PWA instalable + cola offline~~ ✅ 01/12/2026 (prueba e2e `e2e/test_offline.py`).
 - Recuperación de contraseña por correo.
-- Vista calendario mensual y filtros por período en el frontend.
+- ~~Calendario mensual y filtros por período~~ ✅ 01/12/2026.
 - ~~Verificar la migración 0001 contra Postgres/PostGIS real~~ ✅ 01/12/2026 (+ CI en cada PR).
-- Edición de pluviómetro y "cambiar ubicación" desde la interfaz.
+- ~~Edición de pluviómetro y cambio de ubicación~~ ✅ 01/12/2026.

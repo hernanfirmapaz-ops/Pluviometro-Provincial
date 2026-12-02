@@ -155,3 +155,33 @@ def test_c9_csv(client):
     assert lines[2].startswith("2026-12-01,12.40,RECORDED_RAIN")
     assert lines[3].startswith("2026-12-02,0.00,RECORDED_ZERO")
     assert lines[4].startswith("2026-12-03,,MISSING"), "faltante vacío, nunca 0"
+
+
+def test_resumen_mensual_con_cobertura(client):
+    h = register(client)
+    g = make_gauge(client, h)
+    obs(client, h, g["id"], "2026-10-31", 4)
+    obs(client, h, g["id"], "2026-11-01", 10)
+    obs(client, h, g["id"], "2026-11-02", 0)
+    m = client.get(f"{API}/analytics/gauge/{g['id']}/monthly?from=2026-10-31&to=2026-11-30", headers=h).json()
+    assert [x["month"] for x in m] == ["2026-10", "2026-11"]
+    assert m[0]["days_in_period"] == 1 and m[0]["complete"] is True and m[0]["total_observed_mm"] == "4.00"
+    assert m[1]["days_with_data"] == 2 and m[1]["days_missing"] == 28 and m[1]["complete"] is False
+    assert m[1]["total_observed_mm"] == "10.00"
+    hb = register(client, "otro@ejemplo.com.ar")
+    assert client.get(f"{API}/analytics/gauge/{g['id']}/monthly?from=2026-11-01&to=2026-11-30", headers=hb).status_code == 404
+
+
+def test_editar_y_mover_pluviometro_queda_auditado(client):
+    h = register(client)
+    g = make_gauge(client, h)
+    assert g["establishment_name"] == "Campo DEMO"
+    r = client.patch(f"{API}/gauges/{g['id']}", json={"name": "Casco nuevo", "lat": -33.70, "lon": -65.50,
+                                                      "location_source": "GPS", "location_accuracy_m": 8}, headers=h)
+    assert r.status_code == 200 and r.json()["name"] == "Casco nuevo" and r.json()["lat"] == -33.70
+    assert r.json()["location_accuracy_m"] == 8
+    r2 = client.patch(f"{API}/gauges/{g['id']}", json={"lat": -33.71}, headers=h).json()
+    assert r2["location_accuracy_m"] is None
+    assert client.patch(f"{API}/gauges/{g['id']}", json={"lat": 200}, headers=h).status_code == 422
+    hb = register(client, "otro@ejemplo.com.ar")
+    assert client.patch(f"{API}/gauges/{g['id']}", json={"name": "x"}, headers=hb).status_code == 404

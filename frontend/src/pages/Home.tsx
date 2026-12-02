@@ -11,7 +11,7 @@ const PSTATUS: Record<Pending["status"], string> = {
   NEEDS_CONFIRM: "Valor muy alto: confirmar", ERROR: "No se pudo guardar",
 };
 
-export default function Home({ me, online, onNewGauge }: { me: Me; online: boolean; onNewGauge: () => void }) {
+export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; online: boolean; onNewGauge: () => void; onHistory: () => void }) {
   const [gauges, setGauges] = useState<Gauge[] | null>(null);
   const [gid, setGid] = useState(() => { try { return localStorage.getItem("pl_last_gauge") ?? ""; } catch { return ""; } });
   const [date, setDate] = useState(todayAR());
@@ -86,14 +86,6 @@ export default function Home({ me, online, onNewGauge }: { me: Me; online: boole
     }
   }
 
-  async function downloadCsv() {
-    try {
-      const t = todayAR(); const txt = await api.csv(gid, addDays(t, -364), t);
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv" }));
-      a.download = `lluvia_${t}.csv`; a.click(); URL.revokeObjectURL(a.href);
-    } catch (e) { setMsg({ t: isNetworkError(e) ? "La descarga necesita conexión." : "No se pudo descargar." }); }
-  }
-
   if (gauges === null) return <main className="wrap"><p className="mut">Cargando…</p></main>;
   if (!gauges.length) return (
     <main className="wrap"><h1>Bienvenido, {me.display_name}</h1>
@@ -152,11 +144,10 @@ export default function Home({ me, online, onNewGauge }: { me: Me; online: boole
       </section>
       {histOffline && <p className="warn">Sin conexión: los totales e historial son de la última vez que hubo señal y no incluyen lo pendiente.</p>}
 
-      <div className="row between"><h2>Historial · últimos 30 días</h2>
-        <button className="sec" onClick={onNewGauge} disabled={!online}>+ Pluviómetro</button>
-        <button className="sec" onClick={downloadCsv} disabled={!online}>Descargar CSV (12 meses)</button></div>
+      <div className="row between"><h2>Últimos 7 días</h2>
+        <button className="sec" onClick={onHistory}>Ver historial completo</button></div>
       <table className="hist"><thead><tr><th>Fecha</th><th className="n">mm</th><th>Estado</th></tr></thead>
-        <tbody>{days.map((d) => (
+        <tbody>{days.slice(0, 7).map((d) => (
           <tr key={d.date} className={d.status === "MISSING" ? "missing" : ""}>
             <td>{d.date}</td><td className="n">{d.status === "MISSING" ? "—" : fmtMM(d.rainfall_mm)}</td>
             <td>{LABEL[d.status]}{pendingDays.has(d.date) ? " · hay una lectura pendiente" : ""}</td>

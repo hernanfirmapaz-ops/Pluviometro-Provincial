@@ -32,6 +32,7 @@ def owned_gauge(db: Session, user: User, gauge_id: uuid.UUID) -> Gauge:
 
 def _out(g: Gauge) -> GaugeOut:
     o = GaugeOut.model_validate(g)
+    o.establishment_name = g.establishment.name
     if not in_san_luis_region(g.lat, g.lon):
         o.warnings.append("La ubicación está fuera de la región de trabajo (San Luis). Verificá el punto.")
     return o
@@ -106,6 +107,13 @@ def patch_gauge(gauge_id: uuid.UUID, body: GaugePatch, user: User = Depends(curr
     before = {k: getattr(g, k) for k in changes}
     for k, v in changes.items():
         setattr(g, k, v)
+    if ("lat" in changes or "lon" in changes) and "location_accuracy_m" not in changes:
+        g.location_accuracy_m = None  # la precisión anterior ya no corresponde al punto nuevo
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ya existe un pluviómetro con ese código en el establecimiento.")
     db.add(AuditLog(actor_user_id=user.id, action="UPDATE", entity_type="gauge", entity_id=g.id,
                     before_data={k: str(v) for k, v in before.items()},
                     after_data={k: str(v) for k, v in changes.items()}))

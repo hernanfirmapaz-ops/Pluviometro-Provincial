@@ -12,7 +12,7 @@ from ..db import get_db
 from ..domain.rain import (MeasurementStatus, RainValueError, calendar, check_coherence, is_extreme,
                            status_for, summarize)
 from ..models import Gauge, ObservationRevision, RainObservation, User
-from ..schemas import (CorrectionIn, DayOut, ObservationIn, ObservationOut, RejectIn, RevisionOut,
+from ..schemas import (CorrectionIn, DayOut, MonthOut, ObservationIn, ObservationOut, RejectIn, RevisionOut,
                        SummaryOut)
 from ..security import current_user
 from .gauges import NOT_FOUND, owned_gauge
@@ -168,6 +168,27 @@ def gauge_summary(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), da
             for o in _rows(db, gauge_id, date_from, date_to)}
     s = summarize(calendar(date_from, date_to, rows))
     return SummaryOut(gauge_id=gauge_id, date_from=date_from, date_to=date_to, label=s.label, **s.__dict__)
+
+
+@router.get("/analytics/gauge/{gauge_id}/monthly", response_model=list[MonthOut])
+def gauge_monthly(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
+                  user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Acumulado observado por mes, con cobertura. Un mes incompleto se marca: no comparar como si fuera completo."""
+    owned_gauge(db, user, gauge_id)
+    _check_range(date_from, date_to)
+    rows = {o.observation_date: (MeasurementStatus(o.measurement_status), o.rainfall_mm)
+            for o in _rows(db, gauge_id, date_from, date_to)}
+    by_month: dict[str, list] = {}
+    for d in calendar(date_from, date_to, rows):
+        by_month.setdefault(d.day.strftime("%Y-%m"), []).append(d)
+    out = []
+    for m, days in by_month.items():
+        s = summarize(days)
+        out.append(MonthOut(month=m, days_in_period=s.days_in_period, days_with_data=s.days_with_data,
+                            days_missing=s.days_missing, days_with_rain=s.days_with_rain,
+                            total_observed_mm=s.total_observed_mm, max_daily_mm=s.max_daily_mm,
+                            coverage_pct=s.coverage_pct, complete=s.days_missing == 0))
+    return out
 
 
 CSV_COLUMNS = ["observation_date", "rainfall_mm", "measurement_status", "pluviometer_id", "pluviometer_code",

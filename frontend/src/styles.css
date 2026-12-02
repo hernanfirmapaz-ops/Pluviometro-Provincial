@@ -26,3 +26,47 @@ tr.missing td{color:var(--mut);font-style:italic}
 .offline{background:#5c4400;color:#fff;text-align:center;padding:8px 12px;font-weight:600;font-size:15px}
 .pending{margin-top:16px;border:2px solid #e0a800}.pending h2{margin:0;font-size:18px}
 .prow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+/* navegación inferior */
+.page{padding-bottom:84px}
+.bnav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:1000}
+.bnav button{background:none;color:var(--mut);border-radius:0;display:grid;justify-items:center;gap:2px;padding:8px 4px;min-height:60px;font-size:13px}
+.bnav button.on{color:var(--agua)}.bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+/* filtros */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;background:transparent;color:var(--ink);border:1px solid var(--line);font-size:15px}
+.chip.on{background:var(--agua);color:#fff;border-color:var(--agua)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:18px 0 12px}
+.tab{background:transparent;color:var(--ink);border-radius:0;min-height:44px;padding:0 4px;font-size:15px}.tab.on{background:var(--agua);color:#fff}
+/* resumen */
+.summary{margin:18px 0 4px}.summary p{margin:0}.big{font-size:17px}.big b{font-size:clamp(30px,8vw,40px);color:var(--agua);margin-right:6px;white-space:nowrap}
+.cov{margin:4px 0 10px!important;color:var(--mut)}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+.mini div{border-left:3px solid var(--line);padding-left:8px}.mini b{display:block;font-size:22px}.mini span{font-size:13px;color:var(--mut)}
+/* calendario */
+.calh{display:grid;justify-items:center}.calh b{font-size:19px;text-transform:capitalize}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
+.dow{text-align:center;font-size:13px;color:var(--mut);font-weight:600}
+.cell{border-radius:8px;min-height:54px;padding:4px;display:grid;align-content:space-between;background:var(--card);font-size:12px}
+.cell b{font-size:14px;text-align:right;white-space:nowrap}.cell.fut{opacity:.35}.cell.hoy{outline:2px solid var(--ink)}
+.r-1{background:repeating-linear-gradient(45deg,var(--card),var(--card) 4px,var(--line) 4px,var(--line) 6px);color:var(--mut)}
+.r0{background:light-dark(#eef3f8,#1b242c)}.r1{background:#d6e6f7;color:#0d2a4a}.r2{background:#a9cbef;color:#0d2a4a}
+.r3{background:#5f9de0;color:#fff}.r4{background:#2a6cc0;color:#fff}.r5{background:#0f3f86;color:#fff}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin-top:10px}
+.sw{display:inline-grid;place-items:center;width:18px;height:14px;border-radius:3px;font-size:10px;margin-left:6px}
+.sw.bar{background:var(--agua)}.sw.accl{height:3px;background:#e07b00}.sw.miss{background:repeating-linear-gradient(45deg,transparent,transparent 3px,var(--line) 3px,var(--line) 5px)}
+/* gráfico */
+.chart{width:100%;overflow:hidden}.chart svg{display:block}
+.chart .grid{stroke:var(--line)}.chart .ax{font-size:11px;fill:var(--mut)}.chart .ax.acc{fill:#c06a00}
+.chart .bar{fill:var(--agua)}.chart .miss{fill:var(--line);opacity:.5}.chart .accl{fill:none;stroke:#e07b00;stroke-width:2.5}
+/* mensual */
+.mbars{display:grid;gap:8px}
+.mrow{display:grid;grid-template-columns:4em minmax(0,1fr) 5.5em;grid-template-areas:"l t n" ". c c";gap:2px 8px;align-items:center}
+.ml{grid-area:l;font-weight:600}.mtrack{grid-area:t;height:18px;background:var(--card);border-radius:4px;overflow:hidden}
+.mtrack i{display:block;height:100%;background:var(--agua)}
+.mtrack i.inc{background:repeating-linear-gradient(45deg,var(--agua),var(--agua) 6px,#7fb0e6 6px,#7fb0e6 10px)}
+.mrow .n{grid-area:n}.mcov{grid-area:c;font-size:13px;color:var(--mut)}.mcov.err{font-weight:500}
+/* pluviómetros */
+.glist{display:grid;gap:12px}.gcard h2{margin:0;font-size:19px}.gcard p{margin:0}
+.badge{font-size:13px;padding:3px 10px;border-radius:12px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.badge.s-ACTIVE{background:#e3f1e4;color:#1d5c22;border-color:#b9dcbc}
+.picker{display:grid;gap:8px}

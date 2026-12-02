@@ -21,7 +21,9 @@ Registro, historial y trazabilidad de lluvias medidas en pluviómetros. Lanzamie
 | Seguridad | Cada consulta filtra por propietario; recurso ajeno = 404 (anti-IDOR) |
 | App instalable (PWA) | Ícono en el celular, abre sin señal, mapa visto queda guardado |
 | Sin señal | Las lecturas se guardan en el celular (IndexedDB) y se envían solas al volver la señal, sin duplicar. Conflictos y valores altos quedan a la vista para decidir |
-| Frontend | React + TS + Vite, móvil primero: cargar lluvia, “No llovió (0 mm)”, KPIs 7/30 días, historial, alta de pluviómetro con mapa |
+| Historial | Períodos (7 y 30 días, mes, mes anterior, año, 12 meses, fechas a elección); calendario mensual con colores; gráfico diario + acumulado; tabla; resumen por mes con meses incompletos marcados; CSV del período |
+| Pluviómetros | Lista, edición (nombre, código, estado, observaciones) y cambio de ubicación con GPS o mapa, auditado |
+| Frontend | React + TS + Vite, móvil primero, barra inferior: Cargar · Historial · Pluviómetros |
 
 ## Desarrollo local
 
@@ -36,9 +38,10 @@ Documentación interactiva de la API: http://localhost:8000/docs
 ## Tests
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && pytest -q   # 30 tests API y dominio
-cd frontend && npm test                                           # 8 tests de la cola offline
-python e2e/test_offline.py   # e2e sin señal (API en :8000 + `npx vite preview --port 4173`)
+cd backend && pip install -r requirements-dev.txt && pytest -q   # 32 tests API y dominio
+cd frontend && npm test                                           # 12 tests (cola offline, períodos)
+python e2e/test_offline.py     # e2e sin señal   (API en :8000 + `npx vite preview --port 4173`)
+python e2e/test_historial.py   # e2e historial y pluviómetros
 ```
 
 En GitHub, cada PR corre todo automáticamente, incluida la migración contra PostGIS y la prueba sin señal.

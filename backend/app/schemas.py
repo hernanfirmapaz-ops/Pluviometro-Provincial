@@ -72,6 +72,8 @@ class GaugePatch(BaseModel):
     lat: float | None = Field(default=None, ge=-90, le=90)
     lon: float | None = Field(default=None, ge=-180, le=180)
     location_source: Literal["GPS", "MAP", "MANUAL"] | None = None
+    location_accuracy_m: int | None = Field(default=None, ge=0)
+    code: str | None = Field(default=None, min_length=1, max_length=40)
     status: Literal["ACTIVE", "INACTIVE", "MAINTENANCE", "RETIRED"] | None = None
     visibility: Literal["PRIVATE", "SHARED", "PUBLIC_APPROX"] | None = None
     notes: str | None = None
@@ -91,6 +93,9 @@ class GaugeOut(BaseModel):
     visibility: str
     day_boundary_local: time
     timezone: str
+    location_accuracy_m: int | None = None
+    notes: str | None = None
+    establishment_name: str = ""
     warnings: list[str] = []
 
 
@@ -178,3 +183,15 @@ class SummaryOut(BaseModel):
         description="Promedio sobre días CON dato (no días calendario).")
     coverage_pct: float
     label: str
+
+
+class MonthOut(BaseModel):
+    month: str  # YYYY-MM
+    days_in_period: int = Field(description="Días del mes dentro del rango consultado")
+    days_with_data: int
+    days_missing: int
+    days_with_rain: int
+    total_observed_mm: Decimal
+    max_daily_mm: Decimal | None
+    coverage_pct: float
+    complete: bool = Field(description="True si todos los días del mes en el rango tienen dato")
