@@ -36,6 +36,20 @@ settings = Settings()
 if len(settings.jwt_secret) < 32 or settings.jwt_secret.startswith("CAMBIAR"):
     raise RuntimeError("JWT_SECRET falta o es débil (mín. 32 caracteres). Configuralo en .env.")
 
+def clean_database_url(raw: str) -> str:
+    """Tolera lo que suele pegarse desde Neon: espacios, saltos de línea, comillas y el comando "psql '…'"."""
+    s = raw.strip()
+    if s.lower().startswith("psql "):
+        s = s[5:].strip()
+    s = s.strip("'\"").strip()
+    if "://" not in s or " " in s:
+        # Nunca mostrar el valor: lleva la contraseña.
+        raise RuntimeError("DATABASE_URL no tiene el formato postgresql://usuario:clave@host/base?sslmode=require "
+                           f"(empieza con {s[:12]!r}…). Pegá solo el enlace de conexión de Neon.")
+    return s
+
+
+settings.database_url = clean_database_url(settings.database_url)
 # Los proveedores (Neon, Render) entregan "postgres://" o "postgresql://": usar el driver psycopg 3.
 for _p in ("postgres://", "postgresql://"):
     if settings.database_url.startswith(_p):
