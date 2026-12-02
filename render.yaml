@@ -18,6 +18,8 @@ services:
         sync: false       # tu correo: al registrarte con él quedás como administrador
       - key: JWT_SECRET
         generateValue: true
+      - key: IMPORT_TOKEN
+        generateValue: true   # copiarlo al secreto IMPORT_TOKEN del repo (importación diaria REM)
       - key: CORS_ORIGINS
         fromService:
           type: web

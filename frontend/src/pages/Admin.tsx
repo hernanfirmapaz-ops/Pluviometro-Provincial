@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, isNetworkError, todayAR } from "../lib/api";
+import { api, isNetworkError, RemRun, todayAR } from "../lib/api";
 import { daysBetween, Preset, PRESETS, presetRange } from "../lib/period";
 
 /** Panel del administrador: todos los datos de la red, con coordenadas exactas, para usar como fuente. */
@@ -47,6 +47,51 @@ export default function Admin() {
         <p className="mut">Para leerlo desde tu app: misma consulta por API con tu sesión de administrador
           (<code>GET /api/v1/admin/observations.csv?from=AAAA-MM-DD&amp;to=AAAA-MM-DD</code>).</p>
       </section>
+      <RemAdmin />
     </main>
+  );
+}
+
+const runTxt = (r: RemRun) => {
+  const u = (r.detail as { unit?: string } | null)?.unit === "días" ? "días" : "estaciones";
+  const fl = ((r.detail as { flagged?: unknown[] } | null)?.flagged ?? []).length;
+  return `${r.stations_ok} ${u} OK · ${r.stations_failed} sin respuesta · ${r.rows_new} días nuevos · ${r.rows_changed} corregidos` +
+    `${r.rows_discarded ? ` · ${r.rows_discarded} descartados (>400 mm)` : ""}${fl ? ` · ${fl} sin respaldo de vecinas` : ""}`;
+};
+
+/** Red oficial REM: estado de la importación diaria, importar ahora y plan B (subir el CSV del portal a mano). */
+function RemAdmin() {
+  const [runs, setRuns] = useState<RemRun[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [sid, setSid] = useState("42");
+  const load = () => api.remRuns().then(setRuns).catch(() => setRuns([]));
+  useEffect(() => { load(); }, []);
+  async function run(p: Promise<RemRun>, what: string) {
+    setBusy(true); setMsg(`${what}…`);
+    try { const r = await p; setMsg(runTxt(r)); load(); }
+    catch (e) { setMsg(isNetworkError(e) ? "Necesita conexión (o el servidor no respondió a tiempo)." : (e as Error).message); }
+    finally { setBusy(false); }
+  }
+  const last = runs?.[0];
+  return (
+    <section className="card">
+      <h2>Red oficial REM (ULP)</h2>
+      <p className="mut">Se importa sola dos veces por día: últimos 10 días de las 59 estaciones, con las horas registradas por cada una.
+        {last ? ` Última: ${new Date(last.started_at).toLocaleString("es-AR", { timeZone: "America/Argentina/San_Luis",
+          dateStyle: "short", timeStyle: "short" })} — ${runTxt(last)}.` : runs ? " Todavía no corrió ninguna importación." : ""}</p>
+      {last && last.stations_ok === 0 && <p className="warn">La última importación no trajo datos: el servidor no alcanza
+        clima.sanluis.gob.ar. Usá la carga manual de abajo.</p>}
+      <div className="row"><button disabled={busy} onClick={() => run(api.remImport(10), "Importando 59 estaciones")}>Importar ahora</button></div>
+      <h3>Carga manual (plan B)</h3>
+      <p className="mut">Descargá el CSV de la estación en clima.sanluis.gob.ar y subilo acá. No pisa días con dato si el archivo los trae vacíos.</p>
+      <div className="grid2">
+        <label>N.º de estación<input inputMode="numeric" value={sid} onChange={(e) => setSid(e.target.value.replace(/\D/g, ""))} /></label>
+        <label>Archivo CSV<input type="file" accept=".csv,text/csv" disabled={busy || !sid}
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) run(api.remUpload(sid, f), "Subiendo"); e.target.value = ""; }} /></label>
+      </div>
+      {msg && <p className="mut" role="status">{msg}</p>}
+      <p className="attr">Datos: Red de Estaciones Meteorológicas (REM) de San Luis — Universidad de La Punta</p>
+    </section>
   );
 }

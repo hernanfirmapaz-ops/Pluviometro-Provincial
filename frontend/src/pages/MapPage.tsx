@@ -5,12 +5,14 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ShareButtons } from "../components/Share";
 import {
-  addDays, Day, DepartmentSummary, fmtMM, isNetworkError, NetworkSummary, PublicGauge, publicApi, Territory, todayAR,
+  addDays, Day, DepartmentSummary, fmtMM, isNetworkError, NetworkSummary, PublicGauge, publicApi, RemDay, RemStation, RemStations,
+  Territory, todayAR,
 } from "../lib/api";
 import { shortDate } from "../lib/period";
 
 type Metric = "day" | "d7" | "d30";
-type Mode = "pluvios" | "deptos";
+type Mode = "pluvios" | "deptos" | "rem";
+type RemSort = "mm" | "depto" | "nombre";
 const METRICS: { id: Metric; label: string; days: number }[] = [
   { id: "day", label: "Hoy", days: 1 }, { id: "d7", label: "7 días", days: 7 }, { id: "d30", label: "30 días", days: 30 },
 ];
@@ -22,6 +24,9 @@ const SL_BOUNDS: L.LatLngBoundsExpression = [[-35.95, -67.45], [-31.85, -64.85]]
 export function valueOf(g: PublicGauge, m: Metric): number | null {
   if (m === "day") return g.day_status === "MISSING" || g.day_mm === null ? null : Number(g.day_mm);
   const p = g[m]; return p.total_mm === null ? null : Number(p.total_mm);
+}
+export function remValue(s: RemStation, m: Metric): number | null {
+  const v = m === "day" ? s.day_mm : s.period_mm; return v === null ? null : Number(v);
 }
 export function klass(v: number | null, m: Metric) {
   if (v === null) return -1;
@@ -40,6 +45,10 @@ export default function MapPage() {
   const [sel, setSel] = useState<PublicGauge | null>(null);
   const [selDep, setSelDep] = useState<string | null>(null);
   const [err, setErr] = useState("");
+  const [rem, setRem] = useState<RemStations | null>(null);
+  const [selRem, setSelRem] = useState<RemStation | null>(null);
+  const [remSort, setRemSort] = useState<RemSort>("mm");
+  const remLayer = useRef<L.LayerGroup>();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>();
   const markers = useRef<L.MarkerClusterGroup>();
@@ -58,6 +67,30 @@ export default function MapPage() {
     publicApi.summary(from, today).then(setSum).catch(() => setSum(null));
     publicApi.departments(from, today).then((r) => setDeps(r.departments)).catch(() => setDeps([]));
   }, [metric]);
+  useEffect(() => {
+    if (mode !== "rem") return;
+    publicApi.rem(days).then(setRem).catch((e) => setErr(isNetworkError(e) ? "La red REM necesita conexión." : e.message));
+  }, [mode, days]);
+
+  // Estaciones oficiales REM: cuadrados (se distinguen de los pluviómetros de productores, que son redondeados)
+  useEffect(() => {
+    remLayer.current?.remove(); remLayer.current = undefined;
+    if (!map.current || mode !== "rem" || !rem) return;
+    remLayer.current = L.layerGroup(rem.stations.map((s) => {
+      const v = remValue(s, metric); const c = klass(v, metric); const on = selRem?.external_id === s.external_id;
+      // Sin dato: cuadradito sin texto (59 estaciones no entran rotuladas a escala provincial); con dato: valor, arriba.
+      const icon = v === null && !on
+        ? L.divIcon({ className: "", iconSize: [12, 12], iconAnchor: [6, 6], html: `<div class="mkdot"></div>` })
+        : L.divIcon({ className: "", iconSize: [44, 24], iconAnchor: [22, 12],
+          html: `<div class="mk sq r${c}${on ? " sel" : ""}">${v === null ? "s/d" : fmtMM(v)}</div>` });
+      return L.marker([s.lat, s.lon], { icon, title: `REM ${s.name}${v === null ? " · sin dato" : ""}`, keyboard: true,
+        zIndexOffset: on ? 2000 : v === null ? 0 : 1000 + Math.round(v) }).on("click", () => setSelRem(s));
+    })).addTo(map.current);
+    const short = "Datos: REM San Luis — ULP";
+    map.current.attributionControl.addAttribution(short);
+    const m = map.current;
+    return () => { m.attributionControl.removeAttribution(short); };
+  }, [mode, rem, metric, selRem?.external_id]);
 
   // Mapa base + capa de marcadores agrupados
   useEffect(() => {
@@ -112,7 +145,7 @@ export default function MapPage() {
   useEffect(() => {
     const mc = markers.current; if (!mc || !list || !map.current) return;
     mc.clearLayers();
-    if (mode === "deptos") { map.current.removeLayer(mc); return; }
+    if (mode !== "pluvios") { map.current.removeLayer(mc); return; }
     if (!map.current.hasLayer(mc)) mc.addTo(map.current);
     mc.addLayers(list.map((g) => {
       const v = valueOf(g, metric); const c = klass(v, metric);
@@ -126,6 +159,12 @@ export default function MapPage() {
   const depsRanked = useMemo(() => [...deps].sort((a, b) => (b.median ?? -1) - (a.median ?? -1)), [deps]);
   const label = METRICS.find((x) => x.id === metric)!.label.toLowerCase();
   const dep = deps.find((d) => d.id === selDep);
+  const remRanked = useMemo(() => [...(rem?.stations ?? [])].sort((a, b) =>
+    remSort === "nombre" ? a.name.localeCompare(b.name, "es")
+      : remSort === "depto" ? (a.department_name ?? "").localeCompare(b.department_name ?? "", "es") || a.name.localeCompare(b.name, "es")
+        : (remValue(b, metric) ?? -1) - (remValue(a, metric) ?? -1)), [rem, remSort, metric]);
+  const remWith = rem?.stations.filter((s) => remValue(s, metric) !== null).length ?? 0;
+  function pickRem(s: RemStation) { setSelRem(s); map.current?.setView([s.lat, s.lon], 10); window.scrollTo({ top: 0, behavior: "smooth" }); }
 
   function pick(g: PublicGauge) { setMode("pluvios"); setSel(g); map.current?.setView([g.lat, g.lon], 11); window.scrollTo({ top: 0, behavior: "smooth" }); }
   function pickDep(id: string) {
@@ -137,15 +176,18 @@ export default function MapPage() {
   return (
     <main className="wrap">
       <h1>Mapa de lluvias</h1>
-      <p className="mut">Aportes de productores de San Luis. Mediciones de pluviómetros, ubicación aproximada (±2 km).</p>
+      <p className="mut">{mode === "rem"
+        ? "Estaciones oficiales de la Red de Estaciones Meteorológicas (REM) de San Luis, ubicación exacta."
+        : "Aportes de productores de San Luis. Mediciones de pluviómetros, ubicación aproximada (±2 km)."}</p>
       <div className="row between">
         <div className="chips" role="group" aria-label="Período del mapa">
           {METRICS.map((m) => <button key={m.id} className={"chip" + (metric === m.id ? " on" : "")} aria-pressed={metric === m.id}
             onClick={() => setMetric(m.id)}>{m.label}</button>)}
         </div>
         <div className="seg" role="group" aria-label="Ver por">
-          <button className={mode === "pluvios" ? "on" : ""} aria-pressed={mode === "pluvios"} onClick={() => { setMode("pluvios"); setSelDep(null); }}>Pluviómetros</button>
-          <button className={mode === "deptos" ? "on" : ""} aria-pressed={mode === "deptos"} onClick={() => { setMode("deptos"); setSel(null); }}>Departamentos</button>
+          <button className={mode === "pluvios" ? "on" : ""} aria-pressed={mode === "pluvios"} onClick={() => { setMode("pluvios"); setSelDep(null); setSelRem(null); }}>Pluviómetros</button>
+          <button className={mode === "deptos" ? "on" : ""} aria-pressed={mode === "deptos"} onClick={() => { setMode("deptos"); setSel(null); setSelRem(null); }}>Departamentos</button>
+          <button className={mode === "rem" ? "on" : ""} aria-pressed={mode === "rem"} onClick={() => { setMode("rem"); setSel(null); setSelDep(null); }}>Red REM</button>
         </div>
       </div>
       <div ref={el} className="map bigmap" aria-label="Mapa de pluviómetros" />
@@ -154,6 +196,7 @@ export default function MapPage() {
         {BREAKS[metric].slice(1).map((b, i) => <span key={b}><span className={`sw r${i + 1}`} />{i === 0 ? `<${b}` : `${BREAKS[metric][i]}–${b}`}</span>)}
         <span><span className="sw r5" />≥{BREAKS[metric][4]} mm</span>
         {mode === "deptos" && <span>· color = mediana de los pluviómetros del departamento</span>}
+        {mode === "rem" && <span><span className="mkdot inl" /> estación REM sin dato · cuadrados = estaciones oficiales</span>}
       </div>
       <ShareButtons kind="mapa" compact />
       {err && <p className="warn">{err}</p>}
@@ -171,7 +214,9 @@ export default function MapPage() {
           <p className="mut">Resume lo medido en cada pluviómetro. No es la lluvia total caída en el departamento.</p>
         </section>)}
 
-      {sum && (
+      {mode === "rem" && selRem && <FichaRem s={selRem} onClose={() => setSelRem(null)} />}
+
+      {mode !== "rem" && sum && (
         <section className="card netsum">
           <h2>Provincia · {label}</h2>
           {sum.stations_with_data ? <>
@@ -185,7 +230,31 @@ export default function MapPage() {
           </> : <p className="mut">Todavía no hay mediciones en este período.</p>}
         </section>)}
 
-      {mode === "deptos" ? <>
+      {mode === "rem" ? <>
+        <h2>Red REM · {label}</h2>
+        <p className="mut">Red de Estaciones Meteorológicas de San Luis (Universidad de La Punta). {rem
+          ? `${remWith} de ${rem.stations.length} estaciones con dato${rem.last_import_at ? ` · actualizado ${shortDate(rem.last_import_at.slice(0, 10))}` : ""}.` : ""}</p>
+        <div className="chips" role="group" aria-label="Ordenar tabla REM">
+          {(["mm", "depto", "nombre"] as RemSort[]).map((k) => <button key={k} className={"chip" + (remSort === k ? " on" : "")} aria-pressed={remSort === k}
+            onClick={() => setRemSort(k)}>{k === "mm" ? "Por lluvia" : k === "depto" ? "Por departamento" : "A–Z"}</button>)}
+        </div>
+        {rem === null ? <p className="mut">Cargando…</p> : (
+          <table className="hist aportes rem"><thead><tr><th>Estación</th><th className="n">mm</th><th>Último dato</th></tr></thead>
+            <tbody>{remRanked.map((s) => {
+              const v = remValue(s, metric);
+              const cov = metric === "day" ? "" : ` · ${s.days_with_data}/${s.days_in_period} d`;
+              return (
+                <tr key={s.external_id} onClick={() => pickRem(s)} className={(v === null ? "missing " : "") + (selRem?.external_id === s.external_id ? "selrow" : "")}>
+                  <td><button className="link rowlink" onClick={() => pickRem(s)}>{s.name}</button>
+                    <div className="mut">N.º {s.external_id} · {s.department_name ?? "—"}{cov}{s.mean_annual_mm ? ` · media ${s.mean_annual_mm} mm/año` : ""}</div></td>
+                  <td className="n"><b>{v === null ? "—" : fmtMM(v)}</b>{v !== null && s.isolated_days > 0 && <span className="qf x" title="Incluye un día ≥100 mm sin respaldo de estaciones vecinas"> ⚠</span>}{v !== null && s.partial_days > 0 && <span className="qf p" title="Incluye días con registro incompleto: el total puede quedar corto"> *</span>}</td>
+                  <td>{s.last_data_date ? shortDate(s.last_data_date) : "sin datos cargados"}</td>
+                </tr>);
+            })}</tbody></table>)}
+        <p className="mut">"—" = sin dato de la estación en el período: no significa que no llovió. * = algún día con registro
+          incompleto (el total puede quedar corto). ⚠ = algún día ≥100 mm sin respaldo de estaciones vecinas.</p>
+        {rem && <p className="attr">{rem.attribution}</p>}
+      </> : mode === "deptos" ? <>
         <h2>Por departamento · {label}</h2>
         <table className="hist aportes"><thead><tr><th>Departamento</th><th className="n">Mediana</th><th className="n">Con dato</th></tr></thead>
           <tbody>{depsRanked.map((d) => (
@@ -236,6 +305,42 @@ function Ficha({ g, onClose }: { g: PublicGauge; onClose: () => void }) {
           className={d.status === "MISSING" ? "m" : ""} style={{ height: d.status === "MISSING" ? "100%" : `${Math.max(2, (Number(d.rainfall_mm) / max) * 100)}%` }} />)}
       </div>
       <p className="mut">Últimos 30 días · barras rayadas = sin medición</p>
+    </section>
+  );
+}
+
+function FichaRem({ s, onClose }: { s: RemStation; onClose: () => void }) {
+  const [days, setDays] = useState<RemDay[]>([]);
+  const t = todayAR();
+  useEffect(() => { publicApi.remDaily(s.external_id, addDays(t, -29), t).then(setDays).catch(() => setDays([])); }, [s.external_id]);
+  const max = Math.max(1, ...days.map((d) => Number(d.rainfall_mm ?? 0)));
+  const with30 = days.filter((d) => d.status !== "MISSING");
+  const tot30 = with30.reduce((a, d) => a + Number(d.rainfall_mm), 0);
+  const nPart = days.filter((d) => d.quality_flag === "PARCIAL").length;
+  const nIso = days.filter((d) => d.quality_flag === "AISLADO").length;
+  const tip = (d: RemDay) => `${d.date}: ${d.status === "MISSING" ? "sin dato" : fmtMM(d.rainfall_mm) + " mm"}` +
+    (d.quality_flag === "PARCIAL" ? ` · registro incompleto (${d.coverage_hours} h)` : d.quality_flag === "AISLADO" ? " · sin respaldo de vecinas" : "");
+  return (
+    <section className="card ficha" aria-label={`Estación REM ${s.name}`}>
+      <div className="row between nowrap"><div><h2>{s.name}</h2>
+        <p className="mut">Estación REM N.º {s.external_id}{s.department_name ? ` · Depto. ${s.department_name}` : ""}
+          {s.elevation_m ? ` · ${s.elevation_m} m` : ""} · ubicación exacta</p></div>
+        <button className="sec" onClick={onClose} aria-label="Cerrar ficha">✕</button></div>
+      <div className="mini">
+        <div><b>{with30.length ? fmtMM(tot30) : "—"}</b><span>30 días · {with30.length}/30 con dato</span></div>
+        <div><b>{s.last_data_date ? shortDate(s.last_data_date) : "—"}</b><span>último dato</span></div>
+        <div><b>{s.mean_annual_mm ?? "—"}</b><span>media anual (mm){s.full_years ? ` · ${s.full_years} años` : ""}</span></div>
+        <div><b>{s.portal_series_from ? s.portal_series_from.slice(0, 4) : "—"}</b><span>datos desde</span></div>
+      </div>
+      <div className="spark" aria-label="Lluvia diaria de los últimos 30 días">
+        {days.map((d) => <i key={d.date} title={tip(d)}
+          className={d.status === "MISSING" ? "m" : d.quality_flag === "PARCIAL" ? "p" : d.quality_flag === "AISLADO" ? "x" : ""}
+          style={{ height: d.status === "MISSING" ? "100%" : `${Math.max(2, (Number(d.rainfall_mm) / max) * 100)}%` }} />)}
+      </div>
+      <p className="mut">Últimos 30 días · rayado = sin dato{nPart ? ` · claro = registro incompleto (${nPart})` : ""}
+        {nIso ? ` · naranja = sin respaldo de vecinas (${nIso})` : ""}</p>
+      {s.mean_annual_mm === null && s.full_years !== null && s.full_years > 0 && <p className="mut">Sin media anual: la serie tiene valores imposibles.</p>}
+      <p className="attr">Datos: Red de Estaciones Meteorológicas (REM) de San Luis — Universidad de La Punta</p>
     </section>
   );
 }

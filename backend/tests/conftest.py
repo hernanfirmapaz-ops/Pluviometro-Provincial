@@ -24,6 +24,10 @@ def client():
     from app.models import Territory
     with TestSession() as s:
         s.add_all([Territory(**d) for d in read_departments()]); s.commit()
+        # Estaciones REM, como las carga la migración 0004 (sin la serie histórica, para que sea rápido).
+        from app.domain.rem import station_rows
+        from app.models import ExternalStation
+        s.add_all([ExternalStation(**r) for r in station_rows()]); s.commit()
 
     def _db():
         s = TestSession()
@@ -35,7 +39,9 @@ def client():
     from app import ratelimit
     ratelimit.reset()
     app.dependency_overrides[get_db] = _db
-    yield TestClient(app)
+    client = TestClient(app)
+    client.session_factory = TestSession
+    yield client
     app.dependency_overrides.clear()
 
 
