@@ -7,7 +7,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     plan: free            # se "duerme" tras 15 min sin uso; pasar a "starter" (USD 7/mes) para que esté siempre activo
-    region: oregon
+    region: virginia      # la más cercana a Neon São Paulo (Render no tiene Sudamérica)
     branch: main
     healthCheckPath: /health
     autoDeploy: true
