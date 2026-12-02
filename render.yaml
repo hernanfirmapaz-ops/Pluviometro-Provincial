@@ -38,6 +38,11 @@ services:
           type: web
           name: pluviometro-api
           envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: SITE_URL       # para la vista previa en WhatsApp (imagen y título del link)
+        fromService:
+          type: web
+          name: pluviometro-web
+          envVarKey: RENDER_EXTERNAL_URL
     headers:
       - path: /sw.js
         name: Cache-Control

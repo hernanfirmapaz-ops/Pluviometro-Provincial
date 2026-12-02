@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { addDays, api, ApiError, Day, fmtMM, Gauge, isNetworkError, Me, queue, Summary, todayAR } from "../lib/api";
 import { Pending } from "../lib/queue";
+import { ShareButtons } from "../components/Share";
 
 const LABEL: Record<string, string> = {
   RECORDED_RAIN: "Lluvia", RECORDED_ZERO: "0 mm registrados", MISSING: "Sin medición",
@@ -153,6 +154,12 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
             <td>{LABEL[d.status]}{pendingDays.has(d.date) ? " · hay una lectura pendiente" : ""}</td>
           </tr>))}</tbody></table>
       <p className="mut">"Sin medición" no se cuenta como 0 mm en los acumulados.</p>
+
+      <section className="card invite">
+        <h2>Sumá productores a la red</h2>
+        <p className="mut">Mientras más pluviómetros, mejor el mapa de lluvias de la provincia.</p>
+        <ShareButtons kind="invitar" />
+      </section>
     </main>
   );
 }

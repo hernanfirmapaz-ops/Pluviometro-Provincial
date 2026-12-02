@@ -3,6 +3,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, Day, fmtMM, isNetworkError, NetworkSummary, PublicGauge, publicApi, todayAR } from "../lib/api";
 import { shortDate } from "../lib/period";
+import { ShareButtons } from "../components/Share";
 
 type Metric = "day" | "d7" | "d30";
 const METRICS: { id: Metric; label: string; days: number }[] = [
@@ -75,6 +76,7 @@ export default function MapPage() {
           onClick={() => setMetric(m.id)}>{m.label}</button>)}
       </div>
       <div ref={el} className="map bigmap" aria-label="Mapa de pluviómetros" />
+      <ShareButtons kind="mapa" compact />
       <div className="legend">
         <span className="sw r-1">s/d</span>sin medición <span className="sw r0">0</span>0 mm
         {BREAKS[metric].slice(1).map((b, i) => <span key={b}><span className={`sw r${i + 1}`} />{i === 0 ? `<${b}` : `${BREAKS[metric][i]}–${b}`}</span>)}

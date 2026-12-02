@@ -2,14 +2,19 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
+// URL pública del sitio para la vista previa de WhatsApp. En Render se toma sola (RENDER_EXTERNAL_URL).
+const SITE_URL = (process.env.SITE_URL ?? process.env.RENDER_EXTERNAL_URL ?? "").replace(/\/$/, "");
+const siteUrlPlugin = { name: "site-url", transformIndexHtml: (html: string) => html.replaceAll("%SITE_URL%", SITE_URL) };
+
 const proxy = { "/api": process.env.API_URL ?? "http://localhost:8000" };
 
 export default defineConfig({
   plugins: [
     react(),
+    siteUrlPlugin,
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon.svg", "apple-touch-icon.png"],
+      includeAssets: ["icon.svg", "apple-touch-icon.png", "og-image.png"],
       manifest: {
         name: "Pluviómetro Provincial de San Luis",
         short_name: "Pluviómetro SL",

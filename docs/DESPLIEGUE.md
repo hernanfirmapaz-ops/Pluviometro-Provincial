@@ -31,6 +31,12 @@ En https://github.com/hernanfirmapaz-ops/Pluviometro-Provincial/pull/1 → **Mer
 
 (Si Render asigna otro nombre porque el elegido estaba ocupado, los links cambian; la conexión entre web y API se configura sola.)
 
+## Compartir por WhatsApp
+- Link para productores: `https://pluviometro-web.onrender.com` (en la app: **Cargar → Invitar por WhatsApp**).
+- Link del mapa: `https://pluviometro-web.onrender.com/#mapa` (en la app: **Mapa → Compartir mapa por WhatsApp**).
+- Al pegar el link en WhatsApp aparece una vista previa con imagen y título. Si no aparece la imagen: en Render, `pluviometro-web` → Environment → `SITE_URL` = `https://pluviometro-web.onrender.com` y *Manual Deploy*.
+- Quien abre el link desde WhatsApp ve un aviso para instalarla (abrir en Chrome → Agregar a pantalla principal).
+
 ## Mantenimiento
 - Cada cambio aprobado en `main` se publica solo.
 - Para que la API no se duerma: en Render, servicio `pluviometro-api` → *Instance type* → **Starter** (USD 7/mes).

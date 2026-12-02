@@ -39,6 +39,11 @@ with sync_playwright() as p:
         }
     }""", SERIE)
 
+    # Invitar por WhatsApp desde Cargar
+    href = pg.locator("a.wa", has_text="Invitar por WhatsApp").get_attribute("href")
+    assert href.startswith("https://wa.me/?text=") and "registrar%20la%20lluvia" in href, href
+    pg.locator(".invite").scroll_into_view_if_needed(); pg.screenshot(path=f"{SHOTS}/share_1_invitar.png")
+
     # Historial: calendario del mes, con 0 ≠ sin medición
     pg.click("nav.bnav >> text=Historial"); pg.wait_for_selector(".grid7 .cell")
     pg.wait_for_selector("text=acumulado observado")

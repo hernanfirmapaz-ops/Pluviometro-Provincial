@@ -9,6 +9,7 @@ import History from "./pages/History";
 import Home from "./pages/Home";
 import MapPage from "./pages/MapPage";
 import NewGauge from "./pages/NewGauge";
+import { InstallHint } from "./components/Share";
 import "./styles.css";
 
 registerSW({ immediate: true });
@@ -74,6 +75,7 @@ function App() {
       {!online && <div className="offline" role="status">Sin conexión · podés seguir cargando, se guarda en el celular</div>}
       {askLogout && <p className="warn wrap">Tenés {pendingCount} lectura(s) sin sincronizar. Si salís, quedan en el celular y se envían cuando vuelvas a entrar con esta cuenta.</p>}
       <div className="page">
+        {view === "cargar" && <div className="wrap" style={{ paddingBottom: 0 }}><InstallHint /></div>}
         {view === "cargar" && <Home me={me} online={online} onNewGauge={() => newGauge("cargar")} onHistory={() => setView("historial")} />}
         {view === "historial" && <History />}
         {view === "mapa" && <MapPage />}

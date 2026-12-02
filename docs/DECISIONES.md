@@ -27,6 +27,7 @@
 | D22 | Resumen de red = mediana, promedio, mín. y máx. de los acumulados de cada pluviómetro con dato; nunca suma | SDD §5.5 y §6.5 | — |
 | D23 | Producción: base en **Neon** (PostGIS, gratis sin vencimiento) + API y web en **Render** vía `render.yaml` | Render Postgres gratis vence a los 30 días; Neon no. Costo inicial USD 0 | Al superar 1 GB o necesitar API siempre activa (Render Starter USD 7/mes) |
 | D24 | Administradores por variable `ADMIN_EMAILS` (además del CLI) | El plan gratuito de Render no da consola; el rol lo controla quien administra el servidor | — |
+| D25 | Distribución por **link de WhatsApp** (PWA instalable), sin Play Store por ahora | Decisión de Hernán (01/12/2026): evita USD 25, prueba cerrada de 14 días con 12 testers y republicar con cada cambio | Si se necesita presencia en tienda → empaquetar con PWABuilder (TWA) sin reescribir |
 
 ## Pendiente de Fase 2
 - Límites de departamentos (Georef/IGN) y resumen por departamento.

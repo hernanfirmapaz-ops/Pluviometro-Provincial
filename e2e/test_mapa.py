@@ -60,6 +60,8 @@ with sync_playwright() as p:
     pg.wait_for_selector(".leaflet-marker-icon .mk")
     pg.screenshot(path=f"{SHOTS}/mapa_1_publico.png", full_page=True)
 
+    wa = pg.locator("a.wa").get_attribute("href")
+    assert wa.startswith("https://wa.me/?text=") and "%23mapa" in wa, wa      # link al mapa listo para WhatsApp
     pg.click(f"text=La Aguada {tag}"); pg.wait_for_selector(".ficha")
     assert "12,0" in pg.locator(".ficha .mini").inner_text()
     pg.click("text=Hoy"); pg.wait_for_selector(".mk.r-1")     # La Aguada no midió hoy → "s/d", no 0

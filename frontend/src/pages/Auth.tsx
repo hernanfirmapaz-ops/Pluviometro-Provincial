@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import { api, ApiError } from "../lib/api";
+import { InstallHint } from "../components/Share";
 
 export default function Auth({ onDone, onMap }: { onDone: () => void; onMap: () => void }) {
   const [mode, setMode] = useState<"reg" | "in">("reg");
@@ -23,6 +24,7 @@ export default function Auth({ onDone, onMap }: { onDone: () => void; onMap: () 
 
   return (
     <main className="wrap narrow">
+      <InstallHint />
       <h1>Pluviómetro Provincial de San Luis</h1>
       <p className="mut">Registrá la lluvia de tus pluviómetros y conservá el historial.</p>
       <form className="card" onSubmit={submit}>

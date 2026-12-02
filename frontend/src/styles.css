@@ -91,3 +91,10 @@ tr.missing td{color:var(--mut);font-style:italic}
 .badges{display:grid;gap:6px;justify-items:end}.badge.v-pub{background:#e3eefb;color:#0d3a73;border-color:#b6d0ef}
 .adminstats{margin:8px 0 16px}
 code{font-size:13px;background:var(--card);padding:1px 4px;border-radius:4px}
+/* compartir e instalar */
+.share{display:grid;gap:10px;margin:10px 0}.share.compact{margin:4px 0 10px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:10px;font-weight:600;text-decoration:none}
+a.wa{background:#1f8a4c;color:#fff}a.wa svg{width:22px;height:22px;fill:currentColor}
+.invite{margin-top:24px}.invite h2{margin:0}.invite p{margin:0}
+.install{display:flex;gap:8px;align-items:flex-start;background:light-dark(#e8f1fb,#16283d);border:1px solid light-dark(#b6d0ef,#2a4a6e);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:15px}
+.installtxt{flex:1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.install button{min-height:40px}
