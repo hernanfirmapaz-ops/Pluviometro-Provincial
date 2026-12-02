@@ -1,4 +1,6 @@
-// Cliente de la API. Tokens en sessionStorage (no se persisten contraseñas).
+// Cliente de la API. Tokens en localStorage para que la app instalada siga logueada en el campo
+// (nunca se guarda la contraseña; "Salir" borra tokens y caché). Ver docs/DECISIONES.md D10.
+import { idbStore, Pending, Queue, SendResult } from "./queue";
 const BASE = import.meta.env.VITE_API_URL ?? "/api/v1";
 
 export type Gauge = { id: string; establishment_id: string; code: string; name: string; lat: number; lon: number;
@@ -20,15 +22,26 @@ function humanize(d: any): string {
   return "Error inesperado.";
 }
 
-const tok = {
-  get: (k: "a" | "r") => { try { return sessionStorage.getItem("pl_" + k); } catch { return null; } },
-  set: (a: string, r: string) => { try { sessionStorage.setItem("pl_a", a); sessionStorage.setItem("pl_r", r); } catch {} },
-  clear: () => { try { sessionStorage.removeItem("pl_a"); sessionStorage.removeItem("pl_r"); } catch {} },
+const ls = {
+  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch {} },
+  del: (k: string) => { try { localStorage.removeItem(k); } catch {} },
 };
-export const isLogged = () => !!tok.get("a");
-export const logout = () => tok.clear();
+const tok = {
+  get: (k: "a" | "r") => ls.get("pl_" + k),
+  set: (a: string, r: string) => { ls.set("pl_a", a); ls.set("pl_r", r); },
+  clear: () => { ls.del("pl_a"); ls.del("pl_r"); },
+};
+export type Me = { id: string; display_name: string; email: string };
+export const isLogged = () => !!tok.get("r");
+export const cachedMe = (): Me | null => { try { return JSON.parse(ls.get("pl_me") ?? "null"); } catch { return null; } };
+export const logout = () => { tok.clear(); for (const k of ["pl_me", "pl_gauges", "pl_last_gauge"]) ls.del(k);
+  try { Object.keys(localStorage).filter((k) => k.startsWith("pl_hist_")).forEach(ls.del); } catch {} };
+/** Error de red (sin señal, servidor inalcanzable): la lectura debe quedar en el celular. */
+export const isNetworkError = (e: unknown) => e instanceof TypeError || (e instanceof ApiError && e.status >= 500);
 
 async function req<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new TypeError("offline");
   const h: Record<string, string> = { "Content-Type": "application/json" };
   const a = tok.get("a");
   if (a) h.Authorization = `Bearer ${a}`;
@@ -53,10 +66,20 @@ export const api = {
   async login(email: string, password: string) {
     const t = await post<any>("/auth/login", { email, password }); tok.set(t.access_token, t.refresh_token);
   },
-  me: () => req<{ display_name: string; email: string }>("/me"),
+  async me(): Promise<Me> {
+    try { const m = await req<Me>("/me"); ls.set("pl_me", JSON.stringify(m)); return m; }
+    catch (e) { const c = cachedMe(); if (isNetworkError(e) && c) return c; throw e; }
+  },
   establishments: () => req<Establishment[]>("/establishments"),
   createEstablishment: (name: string) => post<Establishment>("/establishments", { name }),
-  gauges: () => req<Gauge[]>("/gauges"),
+  /** Lista de pluviómetros; sin señal devuelve la última copia guardada en el celular. */
+  async gauges(): Promise<{ list: Gauge[]; offline: boolean }> {
+    try { const g = await req<Gauge[]>("/gauges"); ls.set("pl_gauges", JSON.stringify(g)); return { list: g, offline: false }; }
+    catch (e) {
+      if (!isNetworkError(e)) throw e;
+      try { return { list: JSON.parse(ls.get("pl_gauges") ?? "[]"), offline: true }; } catch { return { list: [], offline: true }; }
+    }
+  },
   createGauge: (b: object) => post<Gauge>("/gauges", b),
   createObservation: (b: object) => post<Observation>("/observations", b),
   correct: (id: string, rainfall_mm: string, reason: string) =>
@@ -67,9 +90,30 @@ export const api = {
   csv: (g: string, f: string, t: string) => req<string>(`/exports/gauge/${g}.csv?from=${f}&to=${t}`),
 };
 
+async function sendObservation(p: Pending): Promise<SendResult> {
+  try {
+    const obs = await api.createObservation({ gauge_id: p.gauge_id, observation_date: p.observation_date,
+      rainfall_mm: p.rainfall_mm, comment: p.comment, client_operation_id: p.client_operation_id,
+      confirm_extreme: p.confirm_extreme });
+    return { kind: "ok", obs };
+  } catch (e) {
+    if (isNetworkError(e)) return { kind: "network" };
+    if (e instanceof ApiError) {
+      if (e.status === 401) return { kind: "auth" };
+      if (e.detail?.code === "DUPLICATE_DAY") return { kind: "conflict", message: e.message,
+        existing: { id: e.detail.existing.id, rainfall_mm: e.detail.existing.rainfall_mm } };
+      if (e.detail?.code === "EXTREME_VALUE") return { kind: "extreme", message: e.message };
+      return { kind: "invalid", message: e.message };
+    }
+    return { kind: "network" };
+  }
+}
+
+export const queue = new Queue(idbStore(), sendObservation);
+
 export const todayAR = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/San_Luis" }).format(new Date());
 export const addDays = (iso: string, n: number) => {
   const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
 };
 export const fmtMM = (v: string | number | null) =>
-  v === null ? "—" : Number(v).toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  v === null || v === "" ? "—" : Number(String(v).replace(",", ".")).toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });

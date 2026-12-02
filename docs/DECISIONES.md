@@ -12,10 +12,13 @@
 | D7 | Umbral de valor extremo: >300 mm pide confirmación; >1000 mm se rechaza | Advertir sin descartar eventos reales (§3.3). Valor inicial a validar con el piloto | Piloto (§21.1) |
 | D8 | Promedio diario sobre días **con dato** | §6.2 exige aclarar denominador; documentado en la API | — |
 | D9 | Día pluviométrico: se guarda `day_boundary_local` por pluviómetro (default 00:00); la reasignación automática por horario de lectura queda para Fase 1.1 | Decisión pendiente con productores (§21.1) | Tras entrevistas |
-| D10 | Tokens en `sessionStorage` | No persistir credenciales (§13.3); costo: re-login al cerrar el navegador | Al agregar PWA offline |
+| D10 | Tokens en `localStorage` (antes `sessionStorage`) | La app instalada debe seguir logueada para sincronizar lo cargado sin señal. Nunca se guarda la contraseña; "Salir" borra tokens y cachés (§13.3) | Si se requiere bloqueo con PIN en dispositivos compartidos |
+| D11 | Cola offline en IndexedDB; reintento exponencial 5 s → 15 min; sincroniza al volver la señal, al abrir y cada 30 s | §13.1. La idempotencia por `client_operation_id` garantiza que reintentar nunca duplica | — |
+| D12 | Conflictos y valores extremos de la cola no se resuelven solos: quedan visibles con "Usar este valor" (corrección auditada) o "Descartar" | §13.2: no sobrescribir ni descartar en silencio | — |
+| D13 | Sin señal se muestran el último historial y totales vistos, con aviso; correcciones, alta de pluviómetros y CSV requieren señal | Evitar mostrar acumulados que no incluyen lo pendiente como si fueran actuales | Fase 1.1 |
 
 ## Pendiente de Fase 1 (próximas entregas)
-- PWA instalable + cola offline en IndexedDB (la API ya es idempotente).
+- ~~PWA instalable + cola offline~~ ✅ 01/12/2026 (prueba e2e `e2e/test_offline.py`).
 - Recuperación de contraseña por correo.
 - Vista calendario mensual y filtros por período en el frontend.
 - ~~Verificar la migración 0001 contra Postgres/PostGIS real~~ ✅ 01/12/2026 (+ CI en cada PR).

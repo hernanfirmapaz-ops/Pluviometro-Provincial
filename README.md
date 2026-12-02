@@ -19,6 +19,8 @@ Registro, historial y trazabilidad de lluvias medidas en pluviómetros. Lanzamie
 | Análisis | Calendario diario con estados, resumen con cobertura (`82 mm · 24/30 días con dato`) |
 | Exportación | CSV UTF-8, ISO, punto decimal, faltantes vacíos con estado `MISSING`, cabecera con período y zona horaria |
 | Seguridad | Cada consulta filtra por propietario; recurso ajeno = 404 (anti-IDOR) |
+| App instalable (PWA) | Ícono en el celular, abre sin señal, mapa visto queda guardado |
+| Sin señal | Las lecturas se guardan en el celular (IndexedDB) y se envían solas al volver la señal, sin duplicar. Conflictos y valores altos quedan a la vista para decidir |
 | Frontend | React + TS + Vite, móvil primero: cargar lluvia, “No llovió (0 mm)”, KPIs 7/30 días, historial, alta de pluviómetro con mapa |
 
 ## Desarrollo local
@@ -34,8 +36,12 @@ Documentación interactiva de la API: http://localhost:8000/docs
 ## Tests
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && pytest -q
+cd backend && pip install -r requirements-dev.txt && pytest -q   # 30 tests API y dominio
+cd frontend && npm test                                           # 8 tests de la cola offline
+python e2e/test_offline.py   # e2e sin señal (API en :8000 + `npx vite preview --port 4173`)
 ```
+
+En GitHub, cada PR corre todo automáticamente, incluida la migración contra PostGIS y la prueba sin señal.
 
 30 tests: reglas de dominio (cero ≠ faltante, cobertura, no sumar entre estaciones, parseo) y criterios de aceptación SDD §19 #1–#9 y #11 por API. Corren sobre SQLite en memoria; todos los datos de prueba están marcados `DEMO`.
 

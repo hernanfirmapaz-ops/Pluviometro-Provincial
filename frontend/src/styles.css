@@ -19,7 +19,10 @@ button.link{background:none;color:var(--agua);min-height:44px;padding:0 6px}butt
 .warn{background:#fff3cd;color:#5c4400;padding:8px 10px;border-radius:8px;margin:0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}
 .kpis div{border-top:3px solid var(--agua);padding-top:6px}.kpis b{display:block;font-size:26px;white-space:nowrap}.kpis span{color:var(--mut);font-size:14px}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}.n{text-align:right;white-space:nowrap}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}.n{text-align:right;white-space:nowrap}table.hist td:first-child{white-space:nowrap}
 tr.missing td{color:var(--mut);font-style:italic}
 .map{height:320px;border-radius:12px}
 .pin span{display:block;width:22px;height:22px;border-radius:50% 50% 50% 0;background:var(--agua);transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px #0006}
+.offline{background:#5c4400;color:#fff;text-align:center;padding:8px 12px;font-weight:600;font-size:15px}
+.pending{margin-top:16px;border:2px solid #e0a800}.pending h2{margin:0;font-size:18px}
+.prow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
