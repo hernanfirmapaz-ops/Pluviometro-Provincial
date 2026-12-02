@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
-import { api, cachedMe, isLogged, logout, Me, queue } from "./lib/api";
+import { api, cachedMe, isLogged, logout, Me, queue, requestBackgroundSync, shareSessionWithSW } from "./lib/api";
 import Admin from "./pages/Admin";
 import Auth from "./pages/Auth";
 import Gauges from "./pages/Gauges";
@@ -39,7 +39,8 @@ function App() {
   // Sincronización: al iniciar, al volver la señal y cada 30 s mientras haya pendientes.
   useEffect(() => {
     if (!me) return;
-    const count = () => queue.list(me.id).then((l) => setPendingCount(l.length));
+    shareSessionWithSW();
+    const count = () => queue.list(me.id).then((l) => { setPendingCount(l.length); if (l.some((p) => p.status === "PENDING")) requestBackgroundSync(); });
     const goOnline = () => { setOnline(true); queue.sync(me.id, true); };
     const goOffline = () => setOnline(false);
     window.addEventListener("online", goOnline); window.addEventListener("offline", goOffline);

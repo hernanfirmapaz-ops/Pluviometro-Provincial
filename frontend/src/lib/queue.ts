@@ -1,3 +1,5 @@
+import { tx } from "./idb";
+
 // Cola offline de mediciones (SDD §13).
 // - Cada lectura lleva client_operation_id: reenviarla nunca la duplica (la API es idempotente).
 // - "Pendiente de sincronización" hasta que el servidor confirma; nunca se muestra como sincronizada antes.
@@ -48,26 +50,10 @@ export function memoryStore(): Store {
 }
 
 export function idbStore(): Store {
-  let dbp: Promise<IDBDatabase> | null = null;
-  const db = () => (dbp ??= new Promise((res, rej) => {
-    const r = indexedDB.open("pluviometro", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("pending", { keyPath: "client_operation_id" });
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  }));
-  const tx = async <T,>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>) => {
-    const d = await db();
-    return new Promise<T>((res, rej) => {
-      const t = d.transaction("pending", mode);
-      const rq = fn(t.objectStore("pending"));
-      t.oncomplete = () => res(rq.result);
-      t.onerror = () => rej(t.error);
-    });
-  };
   return {
-    all: () => tx("readonly", (s) => s.getAll() as IDBRequest<Pending[]>),
-    put: async (p) => { await tx("readwrite", (s) => s.put(p)); },
-    del: async (id) => { await tx("readwrite", (s) => s.delete(id)); },
+    all: () => tx<Pending[]>("pending", "readonly", (s) => s.getAll() as IDBRequest<Pending[]>),
+    put: async (p) => { await tx("pending", "readwrite", (s) => s.put(p)); },
+    del: async (id) => { await tx("pending", "readwrite", (s) => s.delete(id)); },
   };
 }
 
@@ -91,8 +77,12 @@ export class Queue {
 
   constructor(private store: Store, private send: Sender, private now: () => number = Date.now) {}
 
+  /** Se llama cuando queda algo pendiente (p. ej. para pedir envío en segundo plano). */
+  onQueued: () => void = () => {};
+
   subscribe(fn: () => void) { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }
-  private emit() { this.listeners.forEach((f) => f()); }
+  /** Notifica a la pantalla; también lo usa el aviso del service worker. */
+  emit() { this.listeners.forEach((f) => f()); }
 
   async list(user_id: string) {
     return (await this.store.all()).filter((p) => p.user_id === user_id)
@@ -109,7 +99,7 @@ export class Queue {
       case "network":
       case "auth":
         await this.store.put({ ...p, attempts: 1, next_try_at: this.now() + backoff(1) });
-        this.emit();
+        this.emit(); this.onQueued();
         return { result: "queued" };
       case "conflict": return { result: "conflict", message: res.message, existing: res.existing };
       case "extreme": return { result: "extreme", message: res.message };
@@ -122,6 +112,13 @@ export class Queue {
     if (this.syncing) return this.syncing;
     this.syncing = this.doSync(user_id, force).finally(() => { this.syncing = null; });
     return this.syncing;
+  }
+
+  /** Devuelve cuántas se enviaron y si quedaron pendientes por falta de red/sesión. */
+  async syncDetailed(user_id: string, force = false) {
+    const done = await this.sync(user_id, force);
+    const left = (await this.list(user_id)).filter((p) => p.status === "PENDING").length;
+    return { done, left };
   }
 
   private async doSync(user_id: string, force: boolean) {

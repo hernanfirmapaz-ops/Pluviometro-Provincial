@@ -70,6 +70,8 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - name: Prueba sin señal de punta a punta
         run: sleep 3 && python e2e/test_offline.py
+      - name: Envío en segundo plano con la app cerrada
+        run: pip install httpx && python e2e/test_segundo_plano.py
       - name: Historial, calendario y edición de pluviómetros
         run: python e2e/test_historial.py
       - name: Mapa de aportes, privacidad y administrador

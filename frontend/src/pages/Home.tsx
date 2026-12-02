@@ -66,7 +66,7 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
       if (r.result === "synced") {
         setMsg({ ok: true, t: `Guardado: ${fmtMM(r.obs.rainfall_mm)} mm el ${r.obs.observation_date} en ${g.name}.` });
       } else if (r.result === "queued") {
-        setMsg({ warn: true, t: `Sin conexión: ${mm} mm del ${date} quedó guardado en este celular. Se enviará solo cuando vuelva la señal.` });
+        setMsg({ warn: true, t: `Sin conexión: ${mm} mm del ${date} quedó guardado en este celular. Se enviará solo cuando vuelva la señal, aunque cierres la app.` });
       } else if (r.result === "extreme") { setExtreme(true); setMsg({ t: r.message }); return; }
       else if (r.result === "conflict") { setDup({ id: r.existing.id, mm: r.existing.rainfall_mm }); setMsg({ t: r.message }); return; }
       else { setMsg({ t: r.message }); return; }

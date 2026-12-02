@@ -1,5 +1,6 @@
 // Cliente de la API. Tokens en localStorage para que la app instalada siga logueada en el campo
 // (nunca se guarda la contraseña; "Salir" borra tokens y caché). Ver docs/DECISIONES.md D10.
+import { authStore, QUEUE_CHANNEL, SYNC_TAG } from "./idb";
 import { idbStore, Pending, Queue, SendResult } from "./queue";
 // En producción la API vive en otro dominio: VITE_API_URL completa o VITE_API_HOST (host que entrega Render).
 const BASE = import.meta.env.VITE_API_URL
@@ -34,9 +35,27 @@ const ls = {
 };
 const tok = {
   get: (k: "a" | "r") => ls.get("pl_" + k),
-  set: (a: string, r: string) => { ls.set("pl_a", a); ls.set("pl_r", r); },
-  clear: () => { ls.del("pl_a"); ls.del("pl_r"); },
+  set: (a: string, r: string) => { ls.set("pl_a", a); ls.set("pl_r", r); shareSessionWithSW(); },
+  clear: () => { ls.del("pl_a"); ls.del("pl_r"); authStore.clear().catch(() => {}); },
 };
+
+/** Copia la sesión a IndexedDB para que el service worker pueda enviar pendientes con la app cerrada. */
+export function shareSessionWithSW() {
+  const me = cachedMe(), a = tok.get("a"), r = tok.get("r");
+  if (!me || !a || !r) return;
+  const api_base = new URL(BASE, location.origin).href.replace(/\/$/, "");
+  authStore.set({ api_base, access: a, refresh: r, user_id: me.id }).catch(() => {});
+}
+
+/** Pide al navegador que envíe la cola apenas haya señal (Android/Chrome). En iPhone no existe: no hace nada. */
+export async function requestBackgroundSync(): Promise<boolean> {
+  try {
+    const reg: any = await navigator.serviceWorker?.ready;
+    if (!reg?.sync) return false;
+    await reg.sync.register(SYNC_TAG);
+    return true;
+  } catch { return false; }
+}
 export type Me = { id: string; display_name: string; email: string; is_admin: boolean; share_consent_at: string | null };
 export const isLogged = () => !!tok.get("r");
 export const cachedMe = (): Me | null => { try { return JSON.parse(ls.get("pl_me") ?? "null"); } catch { return null; } };
@@ -72,7 +91,7 @@ export const api = {
     const t = await post<any>("/auth/login", { email, password }); tok.set(t.access_token, t.refresh_token);
   },
   async me(): Promise<Me> {
-    try { const m = await req<Me>("/me"); ls.set("pl_me", JSON.stringify(m)); return m; }
+    try { const m = await req<Me>("/me"); ls.set("pl_me", JSON.stringify(m)); shareSessionWithSW(); return m; }
     catch (e) { const c = cachedMe(); if (isNetworkError(e) && c) return c; throw e; }
   },
   establishments: () => req<Establishment[]>("/establishments"),
@@ -120,6 +139,9 @@ async function sendObservation(p: Pending): Promise<SendResult> {
 }
 
 export const queue = new Queue(idbStore(), sendObservation);
+queue.onQueued = () => { requestBackgroundSync(); };
+// Si el service worker envió pendientes en segundo plano, la pantalla se actualiza.
+try { new BroadcastChannel(QUEUE_CHANNEL).onmessage = () => queue.emit(); } catch {}
 
 export const todayAR = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/San_Luis" }).format(new Date());
 export const addDays = (iso: string, n: number) => {

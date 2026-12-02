@@ -31,17 +31,11 @@ export default defineConfig({
           { src: "icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
-      workbox: {
-        navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//],
-        runtimeCaching: [{
-          // Mapa base: lo ya visto queda disponible sin señal.
-          urlPattern: /^https:\/\/[abc]\.tile\.openstreetmap\.org\/.*/,
-          handler: "CacheFirst",
-          options: { cacheName: "mapa", expiration: { maxEntries: 1500, maxAgeSeconds: 30 * 24 * 3600 },
-            cacheableResponse: { statuses: [0, 200] } },
-        }],
-      },
+      // Service worker propio (src/sw.ts): caché de la app + envío en segundo plano.
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
+      injectManifest: { globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest}"] },
     }),
   ],
   server: { proxy },
