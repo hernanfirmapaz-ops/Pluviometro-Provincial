@@ -14,6 +14,7 @@ export type Month = { month: string; days_in_period: number; days_with_data: num
 export type Establishment = { id: string; name: string };
 export type DayStatus = "RECORDED_RAIN" | "RECORDED_ZERO" | "MISSING" | "PENDING_REVIEW" | "REJECTED" | "REPORTED_RAIN" | "REPORTED_DRY";
 export type AdminUser = { id: string; email: string; display_name: string; created_at: string; status: string };
+export type Normal = { station: string; km: number; years: number; first_year: number; last_year: number; mean_mm: string; min_mm: string; max_mm: string } | null;
 export type NeighborCheck = { date: string; verdict: "COINCIDE" | "DIFERENCIA" | "SIN_REFERENCIA"; station?: string; km?: number; window?: string; rem_mm?: string };
 export type Day = { date: string; status: DayStatus; rainfall_mm: string | null; qualifier?: string | null };
 export type Summary = { days_in_period: number; days_with_data: number; days_missing: number; days_with_rain: number;
@@ -126,6 +127,7 @@ export const api = {
   correct: (id: string, rainfall_mm: string, reason: string) =>
     post<Observation>(`/observations/${id}/corrections`, { rainfall_mm, reason }),
   daily: (g: string, f: string, t: string) => req<Day[]>(`/analytics/gauge/${g}/daily?from=${f}&to=${t}`),
+  normal: (g: string, f: string, t: string) => req<Normal>(`/analytics/gauge/${g}/normal?from=${f}&to=${t}`),
   neighbors: (g: string, f: string, t: string, live = false) =>
     req<NeighborCheck[]>(`/analytics/gauge/${g}/neighbors?from=${f}&to=${t}${live ? "&live=true" : ""}`),
   summary: (g: string, f: string, t: string) => req<Summary>(`/analytics/gauge/${g}/summary?from=${f}&to=${t}`),

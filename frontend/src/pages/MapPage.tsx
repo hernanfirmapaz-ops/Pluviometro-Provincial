@@ -263,12 +263,15 @@ export default function MapPage() {
                 <tr key={s.external_id} onClick={() => pickRem(s)} className={(v === null ? "missing " : "") + (selRem?.external_id === s.external_id ? "selrow" : "")}>
                   <td><button className="link rowlink" onClick={() => pickRem(s)}>{s.name}</button>
                     <div className="mut">N.º {s.external_id} · {s.department_name ?? "—"}{cov}{s.mean_annual_mm ? ` · media ${s.mean_annual_mm} mm/año` : ""}</div></td>
-                  <td className="n"><b>{v === null ? "—" : fmtMM(v)}</b>{v !== null && s.isolated_days > 0 && <span className="qf x" title="Incluye un día ≥100 mm sin respaldo de estaciones vecinas"> ⚠</span>}{v !== null && s.partial_days > 0 && <span className="qf p" title="Incluye días con registro incompleto: el total puede quedar corto"> *</span>}</td>
+                  <td className="n"><b>{v === null ? "—" : fmtMM(v)}</b>{v !== null && s.isolated_days > 0 && <span className="qf x" title="Dato dudoso: un día de 100 mm o más que ninguna estación vecina acompañó"> ⚠</span>}{v !== null && s.partial_days > 0 && <span className="qf p" title="Incluye días con registro incompleto: el total puede quedar corto"> *</span>}</td>
                   <td>{s.last_data_date ? shortDate(s.last_data_date) : "sin datos cargados"}</td>
                 </tr>);
             })}</tbody></table>)}
-        <p className="mut">"—" = sin dato de la estación en el período: no significa que no llovió. * = algún día con registro
-          incompleto (el total puede quedar corto). ⚠ = algún día ≥100 mm sin respaldo de estaciones vecinas.</p>
+        <dl className="leyenda" aria-label="Referencias de la tabla">
+          <div><dt>—</dt><dd>Sin dato de la estación en el período. No quiere decir que no llovió.</dd></div>
+          <div><dt className="qf p">*</dt><dd>Algún día con registro incompleto: el total puede quedar corto.</dd></div>
+          <div><dt className="qf x">⚠</dt><dd>Dato dudoso: un día de 100 mm o más que ninguna estación vecina (hasta 60 km) acompañó.</dd></div>
+        </dl>
         {rem && <p className="attr">{rem.attribution}</p>}
       </> : mode === "deptos" ? <>
         <h2>Por departamento · {label}</h2>

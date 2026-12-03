@@ -227,8 +227,8 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
 /** Resultado del control contra la estación oficial más cercana, justo después de guardar. */
 function RemCheck({ c }: { c: NeighborCheck }) {
   const mm = Number(c.rem_mm).toLocaleString("es-AR");
-  const where = `${c.station} (${String(c.km).replace(".", ",")} km), ${c.window}`;
+  const where = `${c.station} (${String(c.km).replace(".", ",")} km, ${c.window})`;
   return c.verdict === "COINCIDE"
-    ? <p className="check-rem ok" role="status">✓ Parecido a la estación oficial {where}: {mm} mm.</p>
-    : <p className="check-rem warn" role="status">⚠ La estación oficial {where} midió {mm} mm. Si te equivocaste, corregí la lectura; si no, está bien: puede haber llovido distinto.</p>;
+    ? <p className="check-rem ok" role="status">✓ Parecido a la estación REM {where}: {mm} mm.</p>
+    : <p className="check-rem warn" role="status">≠ Distinto a la estación REM {where}: {mm} mm. Si anotaste mal, corregilo; si no, está bien así: las lluvias de verano cambian mucho en pocos km.</p>;
 }

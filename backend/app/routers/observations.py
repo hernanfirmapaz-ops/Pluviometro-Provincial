@@ -216,6 +216,34 @@ def gauge_neighbors(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), 
     return [{"date": d, **v} for d, v in sorted(checks.items())]
 
 
+@router.get("/analytics/gauge/{gauge_id}/normal")
+def gauge_normal(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
+                 user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Lluvia normal del período (D52): media de los mismos días en años anteriores, en la estación REM más cercana
+    (≤30 km) que tenga al menos 5 años con registro completo. null si no hay."""
+    from datetime import timedelta
+
+    from ..domain import neighbors as nb
+    from ..domain.rem import FULL_DAY_HOURS
+    from ..models import ExternalObservation, ExternalStation
+    g = owned_gauge(db, user, gauge_id)
+    _check_range(date_from, date_to)
+    if (date_to - date_from).days > 365:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "La lluvia normal se calcula para períodos de hasta un año.")
+    last_year = date_to.year - 1
+    for s, k in nb.nearby(db.scalars(select(ExternalStation).where(ExternalStation.active)).all(), g.lat, g.lon):
+        q = select(ExternalObservation.observation_date, ExternalObservation.rainfall_mm).where(
+            ExternalObservation.station_id == s.id, ExternalObservation.rainfall_mm.is_not(None),
+            ExternalObservation.coverage_hours >= FULL_DAY_HOURS,
+            ExternalObservation.quality_flag.is_(None) | (ExternalObservation.quality_flag != "AISLADO"),
+            ExternalObservation.observation_date < date(last_year + 1, 1, 1) + timedelta(days=366))
+        series = {d: mm for d, mm in db.execute(q)}
+        n = nb.normal(series, date_from, date_to, 2008, last_year)
+        if n:
+            return {"station": s.name, "km": round(k, 1), **n}
+    return None
+
+
 @router.get("/analytics/gauge/{gauge_id}/daily", response_model=list[DayOut])
 def gauge_daily(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
                 user: User = Depends(current_user), db: Session = Depends(get_db)):

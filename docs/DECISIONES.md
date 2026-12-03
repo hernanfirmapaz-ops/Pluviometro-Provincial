@@ -95,3 +95,10 @@
 - El plan gratis de Render bloquea la salida por los puertos SMTP (25, 465, 587) desde sep/2025: Gmail por SMTP no funciona ahí.
 - Se usa **Brevo** por API HTTPS (gratis, 300 correos/día) con un **Gmail de la red verificado como remitente** (`BREVO_API_KEY` + `MAIL_FROM_EMAIL`). Tiene prioridad sobre Resend (que sin dominio propio solo envía al dueño de la cuenta).
 - Riesgo: un remitente @gmail.com enviado por un tercero puede caer en Spam. Si pasa seguido → dominio propio verificado en Brevo. El enlace por WhatsApp desde Admin sigue como plan B.
+
+## D52 — Textos para agrónomos, campaña y lluvia normal (03/12/2026)
+- "REM" se mantiene, explicada como **Red de Estaciones Meteorológicas** la primera vez en cada pantalla.
+- Ventanas de comparación en lenguaje de campo: "día (0 a 24 h)", "lectura de las 9 h de ese día", "lectura de las 9 h del día siguiente".
+- El control deja de decir "⚠ revisar": dice **"≠ distinto"** y aclara que en verano la lluvia cambia mucho en pocos km.
+- Mapa REM: referencias (— * ⚠) en un recuadro visible; ⚠ = "dato dudoso".
+- Historial: período **Campaña (jul–jun)** y **lluvia normal**: media de los mismos días en años anteriores (desde 2008) en la estación REM más cercana (≤30 km), solo años con ≥90 % de días con registro completo y sin días "AISLADO"; mínimo 5 años. El % contra lo normal se muestra si el pluviómetro tiene dato en ≥80 % de los días; ±10 % = dentro de lo normal. `GET /analytics/gauge/{id}/normal` (períodos ≤1 año).
