@@ -175,7 +175,7 @@ def test_importar_requiere_admin_o_token(client, monkeypatch):
     monkeypatch.setattr(settings, "import_token", "t" * 40)
     assert client.post("/api/v1/admin/rem/import", headers={"X-Import-Token": "malo"}).status_code == 404
     calls = []
-    monkeypatch.setattr(rr, "import_rem", lambda db, d1, d2: calls.append((d1, d2)) or rr.ExternalImportRun(
+    monkeypatch.setattr(rr, "import_rem", lambda db, d1, d2, **kw: calls.append((d1, d2)) or rr.ExternalImportRun(
         provider="REM", date_from=d1, date_to=d2, stations_ok=3, stations_failed=0, rows_new=0, rows_changed=0,
         rows_discarded=0, detail={}))
     r = client.post("/api/v1/admin/rem/import", params={"days": 3}, headers={"X-Import-Token": "t" * 40})

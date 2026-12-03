@@ -28,19 +28,23 @@ def _last_closed() -> date:
 
 
 def _upsert(db: Session, run: ExternalImportRun, st: ExternalStation, d: date, mm: Decimal, hours: int | None,
-            flag: str | None, version: str, have: dict) -> None:
+            flag: str | None, version: str, have: dict) -> ExternalObservation:
     o = have.get((st.id, d))
     if o is None:
-        db.add(ExternalObservation(station_id=st.id, observation_date=d, rainfall_mm=mm, coverage_hours=hours,
-                                   quality_flag=flag, source_version=version))
+        o = ExternalObservation(station_id=st.id, observation_date=d, rainfall_mm=mm, coverage_hours=hours,
+                                quality_flag=flag, source_version=version)
+        db.add(o); have[(st.id, d)] = o
         run.rows_new += 1
     elif Decimal(o.rainfall_mm) != mm or o.coverage_hours != hours or o.quality_flag != flag:
         o.rainfall_mm, o.coverage_hours, o.quality_flag, o.source_version = mm, hours, flag, version
         run.rows_changed += 1
+    return o
 
 
-def import_rem(db: Session, d1: date, d2: date, fetch_day: Callable[[date], bytes] = rem.fetch_day) -> ExternalImportRun:
-    """Trae día por día [d1, d2] (sin pasar de ayer) para toda la red."""
+def import_rem(db: Session, d1: date, d2: date, fetch_day: Callable[[date], bytes] = rem.fetch_day,
+               fetch_9to9: Callable[[date], bytes] | None = None) -> ExternalImportRun:
+    """Trae día por día [d1, d2] (sin pasar de ayer) para toda la red: el día calendario y, aparte, la ventana de
+    9 a 9 h que termina ese día (la de una lectura de la mañana), que se guarda en la misma fila."""
     d2 = min(d2, _last_closed())
     run = _new_run(d1, d2)
     stations = db.scalars(select(ExternalStation).where(ExternalStation.provider == "REM", ExternalStation.active)).all()
@@ -77,6 +81,20 @@ def import_rem(db: Session, d1: date, d2: date, fetch_day: Callable[[date], byte
                     flag = rem.FLAG_ISOLATED
                     run.detail["flagged"].append({"station": st.external_id, "date": d.isoformat(), "mm": str(mm)})
             _upsert(db, run, st, d, mm, hours, flag, version, have)
+        if fetch_9to9 is not None:
+            try:
+                win = rem.parse_informe(fetch_9to9(d))
+            except Exception as e:  # la ventana de 9 a 9 es un dato extra: si falla, el día igual queda
+                run.detail.setdefault("failed_9to9", {})[d.isoformat()] = type(e).__name__
+                win = {}
+            for key, (mm9, h9) in win.items():
+                st = by_key.get(key)
+                o = have.get((st.id, d)) if st else None
+                if o is None or mm9 is None or h9 <= 0 or mm9 > rem.MAX_PLAUSIBLE_DAILY_MM:
+                    continue
+                if o.rainfall_9to9_mm is None or Decimal(o.rainfall_9to9_mm) != mm9 or o.coverage_9to9_hours != h9:
+                    o.rainfall_9to9_mm, o.coverage_9to9_hours = mm9, h9
+                    run.detail["set_9to9"] = run.detail.get("set_9to9", 0) + 1
         d += timedelta(days=1)
     run.stations_ok, run.stations_failed = ok_days, failed_days   # en esta fuente se cuentan días, no estaciones
     run.detail["unit"] = "días"

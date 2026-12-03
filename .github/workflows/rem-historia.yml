@@ -1,0 +1,39 @@
+name: Carga histórica REM San Luis
+# Se dispara a mano (Actions → "Carga histórica REM San Luis" → Run workflow).
+# Recorre [desde, hasta] en tramos de 30 días; cada día son 2 pedidos al portal de la ULP (día calendario y 9 a 9 h).
+# Es idempotente: se puede cortar y volver a correr desde la última fecha que figura en el log.
+on:
+  workflow_dispatch:
+    inputs:
+      desde: {description: "Desde (AAAA-MM-DD)", default: "2007-10-16"}
+      hasta: {description: "Hasta (AAAA-MM-DD, vacío = ayer)", default: ""}
+      tramo: {description: "Días por pedido", default: "30"}
+
+jobs:
+  historia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Importar por tramos
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          IMPORT_TOKEN: ${{ secrets.IMPORT_TOKEN }}
+          DESDE: ${{ github.event.inputs.desde }}
+          HASTA: ${{ github.event.inputs.hasta }}
+          TRAMO: ${{ github.event.inputs.tramo }}
+        run: |
+          [ -n "$API_URL" ] && [ -n "$IMPORT_TOKEN" ] || { echo "::error::Faltan los secretos API_URL / IMPORT_TOKEN"; exit 1; }
+          HASTA=${HASTA:-$(TZ=America/Argentina/San_Luis date -d yesterday +%F)}
+          d="$DESDE"; fallas=0
+          while [[ "$d" < "$HASTA" || "$d" == "$HASTA" ]]; do
+            n=$(( ( $(date -d "$HASTA" +%s) - $(date -d "$d" +%s) ) / 86400 + 1 )); [ "$n" -gt "$TRAMO" ] && n=$TRAMO
+            if curl -fsS --retry 4 --retry-delay 30 --max-time 900 -X POST -H "X-Import-Token: $IMPORT_TOKEN" \
+                 "$API_URL/api/v1/admin/rem/import?from=$d&days=$n" -o r.json; then
+              python3 -c "import json;r=json.load(open('r.json'));print(f\"$d +$n d: OK {r['stations_ok']} · fallas {r['stations_failed']} · nuevas {r['rows_new']} · corregidas {r['rows_changed']} · descartadas {r['rows_discarded']} · 9a9 {r['detail'].get('set_9to9',0)}\")"
+            else
+              echo "::warning::$d +$n d: sin respuesta"; fallas=$((fallas+1))
+              [ "$fallas" -ge 5 ] && { echo "::error::5 tramos fallidos: retomar desde $d"; exit 1; }
+            fi
+            d=$(date -d "$d + $n days" +%F)
+          done
+          echo "Listo hasta $HASTA · tramos fallidos: $fallas"

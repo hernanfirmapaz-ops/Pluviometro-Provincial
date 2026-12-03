@@ -168,6 +168,9 @@ class ExternalObservation(Base):
     rainfall_mm: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     data_kind: Mapped[str] = mapped_column(String(20), default="GAUGE_OBSERVED")
     coverage_hours: Mapped[int | None] = mapped_column(Integer)      # horas registradas ese día (24 = completo)
+    # Ventana de lectura de la mañana: de las 9 h del día anterior a las 9 h de este día (como lee un productor).
+    rainfall_9to9_mm: Mapped[Decimal | None] = mapped_column(Numeric(8, 2))
+    coverage_9to9_hours: Mapped[int | None] = mapped_column(Integer)
     quality_flag: Mapped[str | None] = mapped_column(String(20))     # PARCIAL | AISLADO
     source_version: Mapped[str | None] = mapped_column(String(120))
     imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)

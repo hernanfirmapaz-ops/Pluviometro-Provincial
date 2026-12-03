@@ -66,3 +66,10 @@
 - ~~Calendario mensual y filtros por período~~ ✅ 01/12/2026.
 - ~~Verificar la migración 0001 contra Postgres/PostGIS real~~ ✅ 01/12/2026 (+ CI en cada PR).
 - ~~Edición de pluviómetro y cambio de ubicación~~ ✅ 01/12/2026.
+
+## D47 — Control de cada lectura contra la REM cercana (02/12/2026)
+- La importación guarda, además del día calendario (00→23 h), la ventana **9→9 h** que termina ese día (`rainfall_9to9_mm`, `coverage_9to9_hours`; migración 0006). Si esa segunda consulta falla, el día igual se guarda.
+- `GET /analytics/gauge/{id}/neighbors`: para cada lectura **medida** (no avisos) busca hasta 3 estaciones REM a **≤30 km** con registro completo (≥20 h) y la compara con 3 ventanas: calendario D, 9→9 que termina D, 9→9 que termina D+1 (no sabemos a qué hora lee cada productor). Se queda con la más parecida.
+- Tolerancia: pluviómetro `max(10 mm, 60 % del mayor)`; lata/balde `max(15 mm, 70 %)`. Rebalse: solo cuenta si la REM midió **menos**. Gotas = 0,5 mm.
+- Veredicto `COINCIDE` / `DIFERENCIA` / `SIN_REFERENCIA`. **Nunca bloquea ni corrige**: columna "REM cercana" en Historial (✓ o ⚠ revisar). Umbrales iniciales, a calibrar con datos reales.
+- Carga histórica: workflow manual `rem-historia.yml` (tramos de 30 días desde 2007-10-16, idempotente).
