@@ -20,6 +20,10 @@ services:
         generateValue: true
       - key: IMPORT_TOKEN
         generateValue: true   # copiarlo al secreto IMPORT_TOKEN del repo (importación diaria REM)
+      - key: BREVO_API_KEY
+        sync: false           # correo de clave olvidada (D51); va con MAIL_FROM_EMAIL = remitente verificado en Brevo
+      - key: MAIL_FROM_EMAIL
+        sync: false
       - key: RESEND_API_KEY
         sync: false           # opcional: sin esto no se mandan correos de clave (queda el enlace por WhatsApp desde Admin)
       - key: MAIL_FROM
