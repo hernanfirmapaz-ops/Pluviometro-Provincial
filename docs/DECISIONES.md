@@ -80,3 +80,6 @@
 - Al crear cuenta o ingresar con lecturas pendientes: pantalla "Guardar tus N lecturas" (nombre del punto + ubicación) → crea el punto y las sube con su `client_operation_id` (no se duplican si se reintenta). Lo que falla queda en el celular.
 - **Tutorial** de 5 pasos: se abre solo la primera vez; después con el botón "?" del encabezado.
 - `#cuenta` abre directo el registro (útil para compartir por WhatsApp), como `#mapa` abre el mapa.
+
+## D49 — La app se actualiza sola (02/12/2026)
+- El service worker nuevo hace `skipWaiting()` al instalarse y la página se recarga sola; además busca versión nueva al volver a la app y cada hora. Antes la versión nueva quedaba "esperando" hasta cerrar todas las pestañas.
