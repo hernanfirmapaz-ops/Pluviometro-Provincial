@@ -117,7 +117,7 @@ def rem_import(days: int = Query(default=10, ge=1, le=400), date_from: date | No
         d1 = date_from; d2 = d1 + timedelta(days=days - 1)
     else:
         d2 = today_local() - timedelta(days=1); d1 = d2 - timedelta(days=days - 1)
-    return _run_out(import_rem(db, d1, d2))
+    return _run_out(import_rem(db, d1, d2, fetch_9to9=rem.fetch_9to9))
 
 
 @router.get("/admin/rem/runs")

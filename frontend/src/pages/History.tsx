@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { api, Day, fmtMM, Gauge, isNetworkError, lastGauge, Month, Summary, todayAR } from "../lib/api";
+import { api, Day, fmtMM, Gauge, isNetworkError, lastGauge, Month, NeighborCheck, Summary, todayAR } from "../lib/api";
 import {
   addMonths, cumulative, daysBetween, monthEnd, monthGrid, monthLabel, monthStart, Preset, PRESETS, presetRange,
   rainClass, shortDate,
@@ -24,6 +24,7 @@ export default function History() {
   const [months, setMonths] = useState<Month[]>([]);
   const [sum, setSum] = useState<Summary | null>(null);
   const [err, setErr] = useState("");
+  const [checks, setChecks] = useState<Record<string, NeighborCheck>>({});
 
   useEffect(() => { api.gauges().then(({ list }) => { setGauges(list); if (!list.find((g) => g.id === gid) && list[0]) setGid(list[0].id); }); }, []);
 
@@ -41,6 +42,7 @@ export default function History() {
     Promise.all([api.daily(gid, from, to), api.summary(gid, from, to), api.monthly(gid, from, to)])
       .then(([d, s, m]) => { setDays(d); setSum(s); setMonths(m); })
       .catch((e) => setErr(isNetworkError(e) ? "El historial necesita conexión. Las lecturas pendientes se ven en Cargar." : e.message));
+    api.neighbors(gid, from, to).then((l) => setChecks(Object.fromEntries(l.map((c) => [c.date, c])))).catch(() => setChecks({}));
   }, [gid, from, to]);
 
   useEffect(() => {
@@ -103,10 +105,10 @@ export default function History() {
         onPrev={() => setCalMonth(addMonths(calMonth, -1))} onNext={() => setCalMonth(addMonths(calMonth, 1))} />}
       {view === "graf" && <Chart days={days} />}
       {view === "tabla" && (
-        <table className="hist"><thead><tr><th>Fecha</th><th className="n">mm</th><th>Estado</th></tr></thead>
+        <table className="hist"><thead><tr><th>Fecha</th><th className="n">mm</th><th>Estado</th><th>REM cercana</th></tr></thead>
           <tbody>{[...days].reverse().map((d) => (
             <tr key={d.date} className={d.status === "MISSING" ? "missing" : ""}>
-              <td>{d.date}</td><td className="n">{dayText(d)}</td><td>{dayLabel(d)}</td>
+              <td>{d.date}</td><td className="n">{dayText(d)}</td><td>{dayLabel(d)}</td><td><Rem c={checks[d.date]} /></td>
             </tr>))}</tbody></table>)}
       {view === "mes" && <Monthly months={months} />}
 
@@ -210,4 +212,12 @@ function Monthly({ months }: { months: Month[] }) {
       <p className="mut">Barras rayadas = meses con días sin medición: su acumulado es parcial y no conviene compararlo con meses completos.</p>
     </section>
   );
+}
+
+function Rem({ c }: { c?: NeighborCheck }) {
+  if (!c || c.verdict === "SIN_REFERENCIA") return <span style={{ color: "#888" }}>—</span>;
+  const t = `${c.station} (${c.km} km, ${c.window}): ${Number(c.rem_mm).toLocaleString("es-AR")} mm`;
+  return c.verdict === "COINCIDE"
+    ? <span title={t}>✓ {Number(c.rem_mm).toLocaleString("es-AR")}</span>
+    : <span style={{ color: "#a15c00", fontWeight: 600 }} title={t}>⚠ {Number(c.rem_mm).toLocaleString("es-AR")} · revisar</span>;
 }

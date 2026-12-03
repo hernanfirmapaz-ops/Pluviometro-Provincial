@@ -165,6 +165,40 @@ def gauge_observations(gauge_id: uuid.UUID, date_from: date = Query(alias="from"
     return _rows(db, gauge_id, date_from, date_to)
 
 
+def neighbor_checks(db: Session, g: Gauge, obs: list[RainObservation]) -> dict[date, dict]:
+    """Control contra las estaciones REM a ≤30 km (D47), para lecturas medidas (no avisos sin medir)."""
+    from datetime import timedelta
+
+    from ..domain import neighbors as nb
+    from ..models import ExternalObservation, ExternalStation
+    measured = [o for o in obs if o.measurement_status in ("RECORDED_RAIN", "RECORDED_ZERO")]
+    if not measured:
+        return {}
+    near = nb.nearby(db.scalars(select(ExternalStation).where(ExternalStation.active)).all(), g.lat, g.lon)
+    if not near:
+        return {o.observation_date: {"verdict": "SIN_REFERENCIA"} for o in measured}
+    d1 = min(o.observation_date for o in measured); d2 = max(o.observation_date for o in measured) + timedelta(days=1)
+    rows: dict = {s.id: {} for s, _ in near}
+    for e in db.scalars(select(ExternalObservation).where(ExternalObservation.station_id.in_(list(rows)),
+                                                          ExternalObservation.observation_date.between(d1, d2))):
+        rows[e.station_id][e.observation_date] = (e.rainfall_mm, e.coverage_hours, e.rainfall_9to9_mm, e.coverage_9to9_hours)
+    out = {}
+    for o in measured:
+        refs = [nb.StationRef(s.name, k, nb.windows_for(rows[s.id], o.observation_date)) for s, k in near]
+        out[o.observation_date] = nb.compare(o.rainfall_mm, o.reading_qualifier, g.instrument, refs)
+    return out
+
+
+@router.get("/analytics/gauge/{gauge_id}/neighbors")
+def gauge_neighbors(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
+                    user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Por cada día con lectura medida: COINCIDE / DIFERENCIA / SIN_REFERENCIA frente a la REM cercana."""
+    g = owned_gauge(db, user, gauge_id)
+    _check_range(date_from, date_to)
+    checks = neighbor_checks(db, g, list(_rows(db, gauge_id, date_from, date_to)))
+    return [{"date": d, **v} for d, v in sorted(checks.items())]
+
+
 @router.get("/analytics/gauge/{gauge_id}/daily", response_model=list[DayOut])
 def gauge_daily(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
                 user: User = Depends(current_user), db: Session = Depends(get_db)):

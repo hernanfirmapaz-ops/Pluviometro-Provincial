@@ -195,6 +195,12 @@ def fetch_day(d: date, timeout: float = 20) -> bytes:
     return _get(f"{CSV_URL}?tipo=InformeTemp&fechaDesde={d:%Y%m%d}00&fechahasta={d:%Y%m%d}23", timeout)
 
 
+def fetch_9to9(d: date, timeout: float = 20) -> bytes:
+    """Toda la red, de las 9 h del día anterior a las 8:59 h de `d` (24 h): la ventana de una lectura de la mañana."""
+    p = d - timedelta(days=1)
+    return _get(f"{CSV_URL}?tipo=InformeTemp&fechaDesde={p:%Y%m%d}09&fechahasta={d:%Y%m%d}08", timeout)
+
+
 def fetch_station(external_id: str, d1: date, d2: date, timeout: float = 60) -> bytes:
     return _get(f"{CSV_URL}?tipo=Mensual&estacion={external_id}&fechaDesde={d1:%Y%m%d}&fechahasta={d2:%Y%m%d}", timeout)
 
