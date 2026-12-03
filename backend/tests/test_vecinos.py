@@ -74,3 +74,28 @@ def test_endpoint_vecinos(client):
     assert r[0]["verdict"] in ("SIN_REFERENCIA", "COINCIDE", "DIFERENCIA")
     otro = register(client, "otro@ejemplo.com.ar")
     assert client.get(f"{API}/analytics/gauge/{g['id']}/neighbors", params={"from": "2026-11-30", "to": "2026-11-30"}, headers=otro).status_code == 404
+
+
+def test_vecinos_en_vivo_para_ayer(client, monkeypatch):
+    """La importación llega hasta ayer; con live=1 se pide al portal la ventana 9→9 que falta (una vez cada 15 min)."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from app.domain import rem
+    calls = []
+    monkeypatch.setattr(rem, "fetch_9to9", lambda d: calls.append(d) or INFORME)   # VM 22,90 mm
+    nb._LIVE.clear()
+    ayer = (datetime.now(ZoneInfo("America/Argentina/San_Luis")).date() - timedelta(days=1)).isoformat()
+    h = register(client)
+    e = client.post(f"{API}/establishments", json={"name": "Campo DEMO"}, headers=h).json()
+    g = client.post(f"{API}/gauges", json={"establishment_id": e["id"], "code": "P1", "name": "Casco DEMO",
+                                           "lat": -33.70, "lon": -65.47}, headers=h).json()
+    client.post(f"{API}/observations", json={"gauge_id": g["id"], "observation_date": ayer, "rainfall_mm": "24"}, headers=h)
+    q = {"from": ayer, "to": ayer}
+    assert client.get(f"{API}/analytics/gauge/{g['id']}/neighbors", params=q, headers=h).json()[0]["verdict"] == "SIN_REFERENCIA"
+    assert not calls                                                   # sin live no toca el portal
+    r = client.get(f"{API}/analytics/gauge/{g['id']}/neighbors", params={**q, "live": 1}, headers=h).json()[0]
+    assert r["verdict"] == "COINCIDE" and r["station"] == "Villa Mercedes" and "9 a 9" in r["window"]
+    n = len(calls)
+    client.get(f"{API}/analytics/gauge/{g['id']}/neighbors", params={**q, "live": 1}, headers=h)
+    assert len(calls) == n                                             # caché de 15 min

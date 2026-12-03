@@ -15,6 +15,15 @@ class RegisterIn(BaseModel):
     share_consent: bool = Field(default=True, description="Acepta compartir sus pluviómetros en el mapa de la red")
 
 
+class ForgotIn(BaseModel):
+    email: EmailStr
+
+
+class ResetIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    password: str = Field(min_length=8, max_length=128)
+
+
 class LoginIn(BaseModel):
     email: EmailStr
     password: str

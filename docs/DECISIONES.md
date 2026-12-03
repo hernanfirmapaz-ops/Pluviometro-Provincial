@@ -84,3 +84,9 @@
 
 ## D49 — La app se actualiza sola (02/12/2026)
 - El service worker nuevo hace `skipWaiting()` al instalarse y la página se recarga sola; además busca versión nueva al volver a la app y cada hora. Antes la versión nueva quedaba "esperando" hasta cerrar todas las pestañas.
+
+## D50 — Clave olvidada y control ✓/⚠ al guardar (03/12/2026)
+- **Clave olvidada**: "¿Olvidaste tu clave?" → enlace de un solo uso (`#clave=…`, vale 1 h) por correo vía Resend si `RESEND_API_KEY` está cargada. La respuesta es siempre la misma (no revela qué correos tienen cuenta); máx. 3 pedidos por hora y usuario. Se guarda solo el hash del token.
+- **Plan B sin correo**: Admin → "Usuarios · clave olvidada" → enlace de 48 h para mandar por WhatsApp. Cada enlace nuevo anula los anteriores. Todo queda en `audit_log`.
+- Al cambiar la clave se cortan las sesiones abiertas en otros equipos (`users.password_changed_at`; tokens con `iat` anterior → 401). Migración 0007.
+- **Control al guardar**: después de guardar con conexión, se muestra ✓ / ⚠ frente a la REM más cercana. Como la importación llega hasta ayer, con `live=true` (rango ≤3 días) se pide al portal la ventana 9→9 de ayer/hoy en el momento (un pedido para toda la red, caché 15 min). Nunca bloquea.

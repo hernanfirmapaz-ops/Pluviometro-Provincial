@@ -165,11 +165,14 @@ def gauge_observations(gauge_id: uuid.UUID, date_from: date = Query(alias="from"
     return _rows(db, gauge_id, date_from, date_to)
 
 
-def neighbor_checks(db: Session, g: Gauge, obs: list[RainObservation]) -> dict[date, dict]:
-    """Control contra las estaciones REM a ≤30 km (D47), para lecturas medidas (no avisos sin medir)."""
-    from datetime import timedelta
+def neighbor_checks(db: Session, g: Gauge, obs: list[RainObservation], live: bool = False) -> dict[date, dict]:
+    """Control contra las estaciones REM a ≤30 km (D47), para lecturas medidas (no avisos sin medir).
+    live=True: si falta la ventana 9→9 de ayer u hoy, se pide al portal en el momento (D50)."""
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
 
     from ..domain import neighbors as nb
+    from ..domain import rem
     from ..models import ExternalObservation, ExternalStation
     measured = [o for o in obs if o.measurement_status in ("RECORDED_RAIN", "RECORDED_ZERO")]
     if not measured:
@@ -182,6 +185,20 @@ def neighbor_checks(db: Session, g: Gauge, obs: list[RainObservation]) -> dict[d
     for e in db.scalars(select(ExternalObservation).where(ExternalObservation.station_id.in_(list(rows)),
                                                           ExternalObservation.observation_date.between(d1, d2))):
         rows[e.station_id][e.observation_date] = (e.rainfall_mm, e.coverage_hours, e.rainfall_9to9_mm, e.coverage_9to9_hours)
+    if live:
+        now = datetime.now(ZoneInfo("America/Argentina/San_Luis"))
+        today = now.date()
+        want = {d for o in measured for d in (o.observation_date, o.observation_date + timedelta(days=1))
+                if today - timedelta(days=1) <= d <= today and (d < today or now.hour >= 9)}
+        for d in sorted(want):
+            if any((rows[s.id].get(d) or (None, 0, None, 0))[2] is not None for s, _ in near):
+                continue
+            data = nb.live_9to9(d, rem.fetch_9to9)
+            for s, _ in near:
+                mm9, h9 = data.get(rem.name_key(s.name), (None, 0))
+                if mm9 is not None and h9 > 0:
+                    day = rows[s.id].get(d) or (None, 0, None, 0)
+                    rows[s.id][d] = (day[0], day[1], mm9, h9)
     out = {}
     for o in measured:
         refs = [nb.StationRef(s.name, k, nb.windows_for(rows[s.id], o.observation_date)) for s, k in near]
@@ -191,11 +208,11 @@ def neighbor_checks(db: Session, g: Gauge, obs: list[RainObservation]) -> dict[d
 
 @router.get("/analytics/gauge/{gauge_id}/neighbors")
 def gauge_neighbors(gauge_id: uuid.UUID, date_from: date = Query(alias="from"), date_to: date = Query(alias="to"),
-                    user: User = Depends(current_user), db: Session = Depends(get_db)):
+                    live: bool = False, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Por cada día con lectura medida: COINCIDE / DIFERENCIA / SIN_REFERENCIA frente a la REM cercana."""
     g = owned_gauge(db, user, gauge_id)
     _check_range(date_from, date_to)
-    checks = neighbor_checks(db, g, list(_rows(db, gauge_id, date_from, date_to)))
+    checks = neighbor_checks(db, g, list(_rows(db, gauge_id, date_from, date_to)), live=live and (date_to - date_from).days <= 2)
     return [{"date": d, **v} for d, v in sorted(checks.items())]
 
 

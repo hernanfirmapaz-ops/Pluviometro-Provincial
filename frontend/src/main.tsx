@@ -10,6 +10,7 @@ import Home from "./pages/Home";
 import MapPage from "./pages/MapPage";
 import NewGauge from "./pages/NewGauge";
 import Welcome from "./pages/Welcome";
+import ResetPassword from "./pages/ResetPassword";
 import GuestHome from "./pages/GuestHome";
 import GuestImport from "./pages/GuestImport";
 import Tour from "./components/Tour";
@@ -75,6 +76,11 @@ function App() {
   }
   const newGauge = (from: View) => { setBack(from); setView("nuevo"); };
 
+  // Enlace de clave nueva (#clave=…), venga del correo o del administrador por WhatsApp (D50)
+  const [resetTok, setResetTok] = useState(() => (location.hash.startsWith("#clave=") ? location.hash.slice(7) : ""));
+  if (resetTok) return <ResetPassword token={resetTok}
+    onCancel={() => { history.replaceState(null, "", " "); setResetTok(""); }}
+    onDone={() => { history.replaceState(null, "", " "); setResetTok(""); api.me().then(setMe).catch(() => {}); setLogged(true); setView("cargar"); setImportGuest(guest.count() > 0); }} />;
   const toAuth = (m: "reg" | "in") => { setAuthMode(m); setAnon("cuenta"); setPublicMap(false); history.replaceState(null, "", " "); };
   const home = () => { setAnon("inicio"); setPublicMap(false); history.replaceState(null, "", " "); };
   if (!logged) {
@@ -94,7 +100,7 @@ function App() {
   if (importGuest) return <GuestImport shareDefault={!!me.share_consent_at} onDone={() => setImportGuest(false)} />;
   return (
     <>
-      <header className="top"><b>Pluviómetro Provincial de San Luis</b>
+      <header className="top"><b className="brand">💧 Pluviómetro San Luis</b>
         <span className="row">{me.is_admin && <button className="link" onClick={() => setView("admin")}>Admin</button>}
           {help}<button className="link" onClick={doLogout}>{askLogout ? "Salir igual" : "Salir"}</button></span></header>
       {!online && <div className="offline" role="status">Sin conexión · podés seguir cargando, se guarda en el celular</div>}

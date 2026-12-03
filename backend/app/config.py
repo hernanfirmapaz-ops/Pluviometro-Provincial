@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     public_rate_per_minute: int = 120
     # Token del programador diario que dispara la importación REM (GitHub Actions). Vacío = solo administradores.
     import_token: str = ""
+    # Recuperación de clave por correo (D50). Sin RESEND_API_KEY no se envían correos: el administrador genera el
+    # enlace desde Admin y lo manda por WhatsApp.
+    resend_api_key: str = ""
+    mail_from: str = "Pluviómetro San Luis <onboarding@resend.dev>"
+    app_url: str = "https://pluviometro-web.onrender.com"
 
     @property
     def admin_email_set(self) -> set[str]:
