@@ -9,6 +9,11 @@ import History from "./pages/History";
 import Home from "./pages/Home";
 import MapPage from "./pages/MapPage";
 import NewGauge from "./pages/NewGauge";
+import Welcome from "./pages/Welcome";
+import GuestHome from "./pages/GuestHome";
+import GuestImport from "./pages/GuestImport";
+import Tour from "./components/Tour";
+import { guest, tourSeen } from "./lib/guest";
 import { InstallHint } from "./components/Share";
 import "./styles.css";
 
@@ -33,6 +38,12 @@ function App() {
   const [online, setOnline] = useState(navigator.onLine);
   const [pendingCount, setPendingCount] = useState(0);
   const [askLogout, setAskLogout] = useState(false);
+  // Sin cuenta: portada → cargar sin cuenta / mapa / cuenta (D48)
+  const [anon, setAnon] = useState<"inicio" | "invitado" | "cuenta">(location.hash === "#cuenta" ? "cuenta" : guest.count() ? "invitado" : "inicio");
+  const [authMode, setAuthMode] = useState<"reg" | "in">("reg");
+  const [tour, setTour] = useState(!tourSeen.get() && !startPublicMap());
+  const [importGuest, setImportGuest] = useState(false);
+  const help = <button className="link help" aria-label="Cómo funciona" onClick={() => setTour(true)}>?</button>;
 
   useEffect(() => { if (logged) api.me().then(setMe).catch(() => { if (!cachedMe()) { logout(); setLogged(false); } }); }, [logged]);
 
@@ -54,25 +65,32 @@ function App() {
 
   function doLogout() {
     if (pendingCount > 0 && !askLogout) { setAskLogout(true); return; }
-    logout(); setLogged(false); setMe(null); setAskLogout(false); setView("cargar");
+    logout(); setLogged(false); setMe(null); setAskLogout(false); setView("cargar"); setAnon("inicio");
   }
   const newGauge = (from: View) => { setBack(from); setView("nuevo"); };
 
+  const toAuth = (m: "reg" | "in") => { setAuthMode(m); setAnon("cuenta"); setPublicMap(false); history.replaceState(null, "", " "); };
+  const home = () => { setAnon("inicio"); setPublicMap(false); history.replaceState(null, "", " "); };
   if (!logged) {
-    if (publicMap) return (
-      <>
-        <header className="top"><b>Pluviómetro Provincial de San Luis</b>
-          <button className="link" onClick={() => { setPublicMap(false); history.replaceState(null, "", " "); }}>Ingresar o registrarme</button></header>
-        <MapPage />
-      </>);
-    return <Auth onDone={() => { setLogged(true); setPublicMap(false); setView("cargar"); }} onMap={() => { setPublicMap(true); history.replaceState(null, "", "#mapa"); }} />;
+    const top = (extra?: JSX.Element) => (
+      <header className="top"><button className="link brand" onClick={home}>💧 Pluviómetro San Luis</button><span className="row">{extra}{help}</span></header>);
+    let body: JSX.Element;
+    if (publicMap) body = <>{top(<button className="link" onClick={() => toAuth("reg")}>Ingresar o registrarme</button>)}<MapPage /></>;
+    else if (anon === "invitado") body = <>{top(<button className="link" onClick={() => toAuth("in")}>Ingresar</button>)}<GuestHome onRegister={() => toAuth("reg")} /></>;
+    else if (anon === "cuenta") body = <Auth initial={authMode} onBack={home}
+      onDone={() => { history.replaceState(null, "", " "); setLogged(true); setPublicMap(false); setView("cargar"); setImportGuest(guest.count() > 0); }}
+      onMap={() => { setPublicMap(true); history.replaceState(null, "", "#mapa"); }} />;
+    else body = <>{top()}<Welcome onGuest={() => setAnon("invitado")} onAuth={toAuth} onTour={() => setTour(true)}
+      onMap={() => { setPublicMap(true); history.replaceState(null, "", "#mapa"); }} /></>;
+    return <>{body}<Tour open={tour} onClose={() => setTour(false)} /></>;
   }
   if (!me) return <main className="wrap"><p className="mut">Cargando…</p></main>;
+  if (importGuest) return <GuestImport shareDefault={!!me.share_consent_at} onDone={() => setImportGuest(false)} />;
   return (
     <>
       <header className="top"><b>Pluviómetro Provincial de San Luis</b>
         <span className="row">{me.is_admin && <button className="link" onClick={() => setView("admin")}>Admin</button>}
-          <button className="link" onClick={doLogout}>{askLogout ? "Salir igual" : "Salir"}</button></span></header>
+          {help}<button className="link" onClick={doLogout}>{askLogout ? "Salir igual" : "Salir"}</button></span></header>
       {!online && <div className="offline" role="status">Sin conexión · podés seguir cargando, se guarda en el celular</div>}
       {askLogout && <p className="warn wrap">Tenés {pendingCount} lectura(s) sin sincronizar. Si salís, quedan en el celular y se envían cuando vuelvas a entrar con esta cuenta.</p>}
       <div className="page">
@@ -91,6 +109,7 @@ function App() {
             <span>{n.label}{n.id === "cargar" && pendingCount > 0 ? ` (${pendingCount})` : ""}</span>
           </button>))}
       </nav>
+      <Tour open={tour} onClose={() => setTour(false)} />
     </>
   );
 }

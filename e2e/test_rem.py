@@ -32,7 +32,9 @@ with eng.begin() as c:
 
 with sync_playwright() as p:
     b = p.chromium.launch(**({"executable_path": CHROME} if CHROME else {}))
-    pg = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="es-AR").new_page()
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="es-AR")
+    ctx.add_init_script("try { localStorage.setItem('pl_tour_visto', '1') } catch (e) {}")
+    pg = ctx.new_page()
     errors = []; pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.goto(URL + "/#mapa"); pg.wait_for_selector("text=Aportes · 7 días")
     pg.get_by_role("button", name="Red REM").click()

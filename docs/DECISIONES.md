@@ -73,3 +73,10 @@
 - Tolerancia: pluviómetro `max(10 mm, 60 % del mayor)`; lata/balde `max(15 mm, 70 %)`. Rebalse: solo cuenta si la REM midió **menos**. Gotas = 0,5 mm.
 - Veredicto `COINCIDE` / `DIFERENCIA` / `SIN_REFERENCIA`. **Nunca bloquea ni corrige**: columna "REM cercana" en Historial (✓ o ⚠ revisar). Umbrales iniciales, a calibrar con datos reales.
 - Carga histórica: workflow manual `rem-historia.yml` (tramos de 30 días desde 2007-10-16, idempotente).
+
+## D48 — Portada, uso sin cuenta y tutorial (02/12/2026)
+- **Portada** para quien entra sin cuenta: qué es la app, lluvia del último día en la REM y tres caminos (cargar sin cuenta, mapa, cuenta).
+- **Sin cuenta**: se carga lluvia con cualquier medidor, pero queda **solo en ese celular** (localStorage), no va al mapa ni se compara con la REM. Aviso fijo arriba + recordatorio debajo de la lista: "creá tu cuenta para no perderlas".
+- Al crear cuenta o ingresar con lecturas pendientes: pantalla "Guardar tus N lecturas" (nombre del punto + ubicación) → crea el punto y las sube con su `client_operation_id` (no se duplican si se reintenta). Lo que falla queda en el celular.
+- **Tutorial** de 5 pasos: se abre solo la primera vez; después con el botón "?" del encabezado.
+- `#cuenta` abre directo el registro (útil para compartir por WhatsApp), como `#mapa` abre el mapa.

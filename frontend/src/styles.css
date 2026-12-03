@@ -132,3 +132,30 @@ a.wa{background:#1f8a4c;color:#fff}a.wa svg{width:22px;height:22px;fill:currentC
 .mk.rep{background:#e8f3ea;color:#1d5b2a;border-color:#fff;font-size:11px}
 .mk.rep.no{background:#f1f3f5;color:#56616b}
 .spark i.rp{background:repeating-linear-gradient(0deg,#4caf63 0 3px,transparent 3px 6px)}
+/* portada, modo invitado y tutorial (D48) */
+.welcome{min-height:100vh}
+.hero{position:relative;overflow:hidden;color:#fff;padding:44px max(5vw,18px) 30px;
+  background:radial-gradient(120% 90% at 85% 0%,#5aa2f0 0%,transparent 55%),linear-gradient(160deg,#0b3d75 0%,#1258a8 55%,#2f7d4f 130%)}
+.hero h1{font-size:clamp(34px,9vw,52px);margin:.1em 0 .3em;letter-spacing:-.02em}
+.hero .lead{font-size:18px;max-width:30ch;opacity:.93;margin:0 0 18px}
+.kicker{text-transform:uppercase;letter-spacing:.12em;font-size:13px;font-weight:700;opacity:.8;margin:0}
+.drop{position:absolute;right:-30px;top:-20px;width:190px;height:190px;border-radius:50% 0 50% 50%;transform:rotate(-45deg);
+  background:linear-gradient(135deg,#ffffff40,#ffffff08);border:1px solid #ffffff30}
+.ayer{display:grid;gap:2px;background:#ffffff1f;border:1px solid #ffffff33;border-radius:12px;padding:10px 12px;max-width:460px;backdrop-filter:blur(4px)}
+.ayer .mut{color:#dce9f7}
+.actions{display:grid;gap:12px;margin-top:-6px}
+button.big{min-height:64px;font-size:19px;display:grid;justify-items:start;text-align:left;padding:10px 18px;border-radius:14px;box-shadow:0 4px 14px #1258a833}
+button.big small{font-weight:500;font-size:14px;opacity:.85}button.big.sec{box-shadow:none}
+.acct{gap:8px}.top .brand{font-weight:700;color:var(--ink);padding:0}
+button.help{width:36px;min-height:36px;border:2px solid var(--agua);border-radius:50%;font-weight:800;padding:0;margin-left:4px}
+.guestbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#fff3cd;color:#5c4400;
+  border-radius:12px;padding:10px 12px;font-size:15px}.guestbar button{min-height:40px}
+.lbl{font-weight:600;font-size:15px}
+.tour-bg{position:fixed;inset:0;background:#0009;display:grid;place-items:end center;z-index:2000;padding:12px;animation:fade .2s}
+.tour{background:var(--bg);color:var(--ink);border-radius:20px;padding:22px 20px 14px;max-width:440px;width:100%;box-shadow:0 10px 40px #0006;animation:up .25s}
+.tour h2{margin:.2em 0}.tour p{margin:.3em 0 1em}.tour-ic{font-size:46px;line-height:1}
+.dots{display:flex;gap:6px;justify-content:center;margin-bottom:8px}
+.dots button{width:10px;height:10px;min-height:0;padding:0;border-radius:50%;background:var(--line)}.dots button.on{background:var(--agua);width:24px;border-radius:5px}
+@keyframes up{from{transform:translateY(30px);opacity:0}}@keyframes fade{from{opacity:0}}
+@media (min-width:700px){.tour-bg{place-items:center}}
+@media (prefers-reduced-motion:reduce){.tour-bg,.tour{animation:none}}
