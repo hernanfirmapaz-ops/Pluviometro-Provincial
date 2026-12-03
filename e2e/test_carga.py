@@ -24,8 +24,8 @@ with sync_playwright() as p:
     pg.wait_for_selector(".map-loading >> text=Cargando datos…", timeout=4000)
     assert pg.locator(".topbusy").count() == 1
     pg.screenshot(path=f"{SHOTS}/carga-1-mapa.png")
-    pg.wait_for_selector(".map-loading >> text=Despertando el servidor", timeout=9000)
-    pg.screenshot(path=f"{SHOTS}/carga-2-lento.png")
+    pg.wait_for_timeout(7000)                                                     # demora larga: el texto no cambia
+    assert pg.inner_text(".map-loading").strip() == "Cargando datos…"
     pg.wait_for_selector(".map-loading", state="detached", timeout=30000)        # al terminar desaparece
     assert pg.locator(".topbusy").count() == 0
     pg.evaluate("window.__lento = false")
@@ -33,5 +33,5 @@ with sync_playwright() as p:
     pg.click("text=Red REM"); pg.wait_for_timeout(1500)
     assert pg.locator(".map-loading").count() == 0
     assert not errors, errors
-    print("OK indicador de carga en el mapa (normal, lento y sin parpadeo)")
+    print("OK indicador de carga en el mapa (siempre \"Cargando datos…\", sin parpadeo)")
     b.close()
