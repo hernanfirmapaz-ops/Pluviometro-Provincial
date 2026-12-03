@@ -14,6 +14,7 @@ import ResetPassword from "./pages/ResetPassword";
 import GuestHome from "./pages/GuestHome";
 import GuestImport from "./pages/GuestImport";
 import Tour from "./components/Tour";
+import { Spinner, TopBusyBar } from "./components/Loading";
 import { guest, tourSeen } from "./lib/guest";
 import { InstallHint } from "./components/Share";
 import "./styles.css";
@@ -94,9 +95,9 @@ function App() {
       onMap={() => { setPublicMap(true); history.replaceState(null, "", "#mapa"); }} />;
     else body = <>{top()}<Welcome onGuest={() => setAnon("invitado")} onAuth={toAuth} onTour={() => setTour(true)}
       onMap={() => { setPublicMap(true); history.replaceState(null, "", "#mapa"); }} /></>;
-    return <>{body}<Tour open={tour} onClose={() => setTour(false)} /></>;
+    return <><TopBusyBar />{body}<Tour open={tour} onClose={() => setTour(false)} /></>;
   }
-  if (!me) return <main className="wrap"><p className="mut">Cargando…</p></main>;
+  if (!me) return <main className="wrap"><Spinner /></main>;
   if (importGuest) return <GuestImport shareDefault={!!me.share_consent_at} onDone={() => setImportGuest(false)} />;
   return (
     <>
@@ -121,7 +122,7 @@ function App() {
             <span>{n.label}{n.id === "cargar" && pendingCount > 0 ? ` (${pendingCount})` : ""}</span>
           </button>))}
       </nav>
-      <Tour open={tour} onClose={() => setTour(false)} />
+      <TopBusyBar /><Tour open={tour} onClose={() => setTour(false)} />
     </>
   );
 }

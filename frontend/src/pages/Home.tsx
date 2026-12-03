@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { Spinner } from "../components/Loading";
 import { addDays, api, Day, fmtMM, Gauge, isNetworkError, Me, NeighborCheck, queue, Summary, todayAR } from "../lib/api";
 import { NewReading, Pending } from "../lib/queue";
 import { containerMM, dayLabel, dayText, instrumentLabel, INTENSITY, Qualifier } from "../lib/reading";
@@ -115,7 +116,7 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
     }
   }
 
-  if (gauges === null) return <main className="wrap"><p className="mut">Cargando…</p></main>;
+  if (gauges === null) return <main className="wrap"><Spinner /></main>;
   if (!gauges.length) return (
     <main className="wrap"><h1>Bienvenido, {me.display_name}</h1>
       {online ? <><p>Para empezar, agregá tu punto de medición. No hace falta pluviómetro: sirve una lata, un balde, o incluso

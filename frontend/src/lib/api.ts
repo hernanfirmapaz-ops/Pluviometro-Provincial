@@ -67,7 +67,21 @@ export const logout = () => { tok.clear(); for (const k of ["pl_me", "pl_gauges"
 /** Error de red (sin señal, servidor inalcanzable): la lectura debe quedar en el celular. */
 export const isNetworkError = (e: unknown) => e instanceof TypeError || (e instanceof ApiError && e.status >= 500);
 
+// Pedidos en curso (D53): alimenta el indicador de carga del mapa y la barra superior.
+let inFlight = 0;
+const busySubs = new Set<(n: number) => void>();
+export const busy = {
+  get: () => inFlight,
+  subscribe(f: (n: number) => void) { busySubs.add(f); return () => { busySubs.delete(f); }; },
+};
+const setBusy = (d: number) => { inFlight = Math.max(0, inFlight + d); busySubs.forEach((f) => f(inFlight)); };
+
 async function req<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
+  setBusy(1);
+  try { return await reqRaw<T>(path, init, retry); } finally { setBusy(-1); }
+}
+
+async function reqRaw<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) throw new TypeError("offline");
   const h: Record<string, string> = init.body instanceof FormData ? {} : { "Content-Type": "application/json" };
   const a = tok.get("a");
@@ -76,7 +90,7 @@ async function req<T>(path: string, init: RequestInit = {}, retry = true): Promi
   if (r.status === 401 && retry && tok.get("r")) {
     const rr = await fetch(BASE + "/auth/refresh", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: tok.get("r") }) });
-    if (rr.ok) { const t = await rr.json(); tok.set(t.access_token, t.refresh_token); return req(path, init, false); }
+    if (rr.ok) { const t = await rr.json(); tok.set(t.access_token, t.refresh_token); return reqRaw(path, init, false); }
     tok.clear();
   }
   if (!r.ok) { let d: any; try { d = (await r.json()).detail; } catch { d = r.statusText; } throw new ApiError(r.status, d); }

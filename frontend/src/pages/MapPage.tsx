@@ -4,6 +4,7 @@ import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ShareButtons } from "../components/Share";
+import { MapLoading, Spinner } from "../components/Loading";
 import {
   addDays, Day, DepartmentSummary, fmtMM, isNetworkError, NetworkSummary, PublicGauge, publicApi, RemDay, RemStation, RemStations,
   Territory, todayAR,
@@ -206,7 +207,10 @@ export default function MapPage() {
           <button className={mode === "rem" ? "on" : ""} aria-pressed={mode === "rem"} onClick={() => { setMode("rem"); setSel(null); setSelDep(null); }}>Red REM</button>
         </div>
       </div>
-      <div ref={el} className="map bigmap" aria-label="Mapa de pluviómetros" />
+      <div className="mapwrap">
+        <div ref={el} className="map bigmap" aria-label="Mapa de pluviómetros" />
+        <MapLoading />
+      </div>
       <div className="legend">
         <span className="sw r-1">s/d</span>sin medición <span className="sw r0">0</span>0 mm
         {BREAKS[metric].slice(1).map((b, i) => <span key={b}><span className={`sw r${i + 1}`} />{i === 0 ? `<${b}` : `${BREAKS[metric][i]}–${b}`}</span>)}
@@ -254,7 +258,7 @@ export default function MapPage() {
           {(["mm", "depto", "nombre"] as RemSort[]).map((k) => <button key={k} className={"chip" + (remSort === k ? " on" : "")} aria-pressed={remSort === k}
             onClick={() => setRemSort(k)}>{k === "mm" ? "Por lluvia" : k === "depto" ? "Por departamento" : "A–Z"}</button>)}
         </div>
-        {rem === null ? <p className="mut">Cargando…</p> : (
+        {rem === null ? <Spinner text="Cargando estaciones REM…" /> : (
           <table className="hist aportes rem"><thead><tr><th>Estación</th><th className="n">mm</th><th>Último dato</th></tr></thead>
             <tbody>{remRanked.map((s) => {
               const v = remValue(s, metric);
@@ -285,7 +289,7 @@ export default function MapPage() {
         <p className="mut">"—" = ningún pluviómetro compartido midió en el período.</p>
       </> : <>
         <h2>Aportes · {label}</h2>
-        {list === null ? <p className="mut">Cargando…</p> : !list.length ? <p className="mut">Todavía no hay pluviómetros compartidos.</p> : (
+        {list === null ? <Spinner text="Cargando pluviómetros…" /> : !list.length ? <p className="mut">Todavía no hay pluviómetros compartidos.</p> : (
           <table className="hist aportes"><thead><tr><th>Establecimiento</th><th className="n">mm</th><th>Última lectura</th></tr></thead>
             <tbody>{ranked.map((g) => {
               const v = valueOf(g, metric);

@@ -1,4 +1,5 @@
 import { instrumentLabel, INSTRUMENTS } from "../lib/reading";
+import { Spinner } from "../components/Loading";
 import { FormEvent, useEffect, useState } from "react";
 import MapPicker, { Pos } from "../components/MapPicker";
 import { api, Gauge, isNetworkError } from "../lib/api";
@@ -18,7 +19,7 @@ export default function Gauges({ online, onNew }: { online: boolean; onNew: () =
       <div className="row between"><h1>Pluviómetros</h1>
         <button onClick={onNew} disabled={!online}>+ Agregar</button></div>
       {!online && <p className="warn">Sin conexión: podés ver la lista, pero agregar o editar necesita señal.</p>}
-      {list === null ? <p className="mut">Cargando…</p> : !list.length ? <p>No tenés puntos de medición todavía.</p> : (
+      {list === null ? <Spinner /> : !list.length ? <p>No tenés puntos de medición todavía.</p> : (
         <div className="glist">
           {list.map((g) => (
             <article key={g.id} className="card gcard">
