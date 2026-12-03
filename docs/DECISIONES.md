@@ -78,6 +78,7 @@
 - **Portada** para quien entra sin cuenta: qué es la app, lluvia del último día en la REM y tres caminos (cargar sin cuenta, mapa, cuenta).
 - **Sin cuenta**: se carga lluvia con cualquier medidor, pero queda **solo en ese celular** (localStorage), no va al mapa ni se compara con la REM. Aviso fijo arriba + recordatorio debajo de la lista: "creá tu cuenta para no perderlas".
 - Al crear cuenta o ingresar con lecturas pendientes: pantalla "Guardar tus N lecturas" (nombre del punto + ubicación) → crea el punto y las sube con su `client_operation_id` (no se duplican si se reintenta). Lo que falla queda en el celular.
+- Sin cuenta también se marca **dónde se mide** (GPS o mapa, queda en el celular) y se usa al crear la cuenta; hay acceso al mapa desde el encabezado.
 - **Tutorial** de 5 pasos: se abre solo la primera vez; después con el botón "?" del encabezado.
 - `#cuenta` abre directo el registro (útil para compartir por WhatsApp), como `#mapa` abre el mapa.
 

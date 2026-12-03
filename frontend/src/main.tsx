@@ -81,8 +81,8 @@ function App() {
     const top = (extra?: JSX.Element) => (
       <header className="top"><button className="link brand" onClick={home}>💧 Pluviómetro San Luis</button><span className="row">{extra}{help}</span></header>);
     let body: JSX.Element;
-    if (publicMap) body = <>{top(<button className="link" onClick={() => toAuth("reg")}>Ingresar o registrarme</button>)}<MapPage /></>;
-    else if (anon === "invitado") body = <>{top(<button className="link" onClick={() => toAuth("in")}>Ingresar</button>)}<GuestHome onRegister={() => toAuth("reg")} /></>;
+    if (publicMap) body = <>{top(<>{anon === "invitado" && <button className="link" onClick={() => { setPublicMap(false); history.replaceState(null, "", " "); }}>Cargar</button>}<button className="link" onClick={() => toAuth("reg")}>Ingresar o registrarme</button></>)}<MapPage /></>;
+    else if (anon === "invitado") body = <>{top(<><button className="link" onClick={() => { setPublicMap(true); history.replaceState(null, "", "#mapa"); }}>Mapa</button><button className="link" onClick={() => toAuth("in")}>Ingresar</button></>)}<GuestHome onRegister={() => toAuth("reg")} /></>;
     else if (anon === "cuenta") body = <Auth initial={authMode} onBack={home}
       onDone={() => { history.replaceState(null, "", " "); setLogged(true); setPublicMap(false); setView("cargar"); setImportGuest(guest.count() > 0); }}
       onMap={() => { setPublicMap(true); history.replaceState(null, "", "#mapa"); }} />;
