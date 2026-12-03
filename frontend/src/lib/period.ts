@@ -2,10 +2,10 @@
 // acá solo se agrupa para mostrar, sin convertir nunca un día sin dato en 0.
 import type { Day } from "./api";
 
-export type Preset = "7d" | "30d" | "mes" | "mes_ant" | "anio" | "12m" | "custom";
+export type Preset = "7d" | "30d" | "mes" | "mes_ant" | "campana" | "anio" | "12m" | "custom";
 export const PRESETS: { id: Preset; label: string }[] = [
   { id: "7d", label: "7 días" }, { id: "30d", label: "30 días" }, { id: "mes", label: "Este mes" },
-  { id: "mes_ant", label: "Mes anterior" }, { id: "anio", label: "Este año" }, { id: "12m", label: "12 meses" },
+  { id: "mes_ant", label: "Mes anterior" }, { id: "campana", label: "Campaña (jul–jun)" }, { id: "anio", label: "Este año" }, { id: "12m", label: "12 meses" },
   { id: "custom", label: "Elegir fechas" },
 ];
 
@@ -25,6 +25,7 @@ export function presetRange(p: Preset, today: string): [string, string] {
     case "30d": return [addDays(today, -29), today];
     case "mes": return [monthStart(today), today];
     case "mes_ant": return [iso(y, m - 2, 1), iso(y, m - 1, 0)];
+    case "campana": return [iso(m >= 7 ? y : y - 1, 6, 1), today];   // campaña agrícola: 1/7 a 30/6
     case "anio": return [iso(y, 0, 1), today];
     case "12m": return [addMonths(today, -11), today];
     default: return [addDays(today, -29), today];

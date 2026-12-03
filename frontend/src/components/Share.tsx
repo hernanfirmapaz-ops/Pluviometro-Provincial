@@ -7,7 +7,7 @@ export const MESSAGES = {
   invitar: (url: string) =>
     `🌧️ ¿Cuánto llovió en tu campo? Anotalo en el *${APP}*.\n\n` +
     `✅ Gratis, desde el celular y sin señal\n✅ Sirve pluviómetro, lata o balde (o avisar solo si llovió)\n` +
-    `✅ Se compara con la estación oficial más cercana\n✅ Podés probar sin registrarte\n\n` +
+    `✅ Se compara con la estación más cercana de la REM (Red de Estaciones Meteorológicas)\n✅ Podés probar sin registrarte\n\n` +
     `Tu dato suma al mapa de lluvias de la provincia (ubicación aproximada, nunca tu nombre).\n\n👉 ${url}`,
   mapa: (url: string) =>
     `Mirá cuánto llovió en San Luis: productores y las 59 estaciones oficiales de la REM en un solo mapa.\n\n👉 ${url}#mapa`,

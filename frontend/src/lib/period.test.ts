@@ -8,6 +8,9 @@ describe("períodos", () => {
   it("presets relativos a hoy", () => {
     expect(presetRange("7d", "2026-12-01")).toEqual(["2026-11-25", "2026-12-01"]);
     expect(presetRange("mes", "2026-12-01")).toEqual(["2026-12-01", "2026-12-01"]);
+    expect(presetRange("campana", "2026-12-01")).toEqual(["2026-07-01", "2026-12-01"]);   // campaña 26/27
+    expect(presetRange("campana", "2027-03-15")).toEqual(["2026-07-01", "2027-03-15"]);
+    expect(presetRange("campana", "2026-07-01")).toEqual(["2026-07-01", "2026-07-01"]);
     expect(presetRange("mes_ant", "2026-03-15")).toEqual(["2026-02-01", "2026-02-28"]);
     expect(presetRange("mes_ant", "2026-01-10")).toEqual(["2025-12-01", "2025-12-31"]);
     expect(presetRange("anio", "2026-12-01")).toEqual(["2026-01-01", "2026-12-01"]);

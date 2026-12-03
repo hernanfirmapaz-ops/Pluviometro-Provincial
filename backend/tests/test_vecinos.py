@@ -95,7 +95,40 @@ def test_vecinos_en_vivo_para_ayer(client, monkeypatch):
     assert client.get(f"{API}/analytics/gauge/{g['id']}/neighbors", params=q, headers=h).json()[0]["verdict"] == "SIN_REFERENCIA"
     assert not calls                                                   # sin live no toca el portal
     r = client.get(f"{API}/analytics/gauge/{g['id']}/neighbors", params={**q, "live": 1}, headers=h).json()[0]
-    assert r["verdict"] == "COINCIDE" and r["station"] == "Villa Mercedes" and "9 a 9" in r["window"]
+    assert r["verdict"] == "COINCIDE" and r["station"] == "Villa Mercedes" and "9 h" in r["window"]
     n = len(calls)
     client.get(f"{API}/analytics/gauge/{g['id']}/neighbors", params={**q, "live": 1}, headers=h)
     assert len(calls) == n                                             # caché de 15 min
+
+
+def test_lluvia_normal_dominio():
+    # 10 años con 3 mm/día en enero → normal de 1–10/1 = 30 mm; 2010 incompleto (5 de 10 días) no cuenta
+    s = {}
+    for y in range(2008, 2018):
+        for d in range(1, 11):
+            if y == 2010 and d > 5:
+                continue
+            s[date(y, 1, d)] = Decimal(3) if y != 2012 else Decimal(6)
+    n = nb.normal(s, date(2026, 1, 1), date(2026, 1, 10), 2008, 2025)
+    assert n["years"] == 9 and n["first_year"] == 2008 and n["max_mm"] == 60 and n["min_mm"] == 30
+    assert n["mean_mm"] == round(Decimal(30 * 8 + 60) / 9, 1)
+    assert nb.normal(s, date(2026, 3, 1), date(2026, 3, 10), 2008, 2025) is None      # sin años suficientes
+    assert nb.shift_year(date(2024, 2, 29), -1) == date(2023, 2, 28)
+
+
+def test_endpoint_lluvia_normal(client):
+    from app.models import ExternalObservation, ExternalStation
+    s = client.session_factory()
+    vm = s.query(ExternalStation).filter_by(external_id="42").one()
+    for y in range(2015, 2026):
+        for d in range(1, 31):
+            s.add(ExternalObservation(station_id=vm.id, observation_date=date(y, 11, d), rainfall_mm=Decimal(2),
+                                      coverage_hours=24, source_version="test"))
+    s.commit()
+    h = register(client)
+    e = client.post(f"{API}/establishments", json={"name": "Campo DEMO"}, headers=h).json()
+    g = client.post(f"{API}/gauges", json={"establishment_id": e["id"], "code": "P1", "name": "Casco DEMO",
+                                           "lat": -33.70, "lon": -65.47}, headers=h).json()
+    r = client.get(f"{API}/analytics/gauge/{g['id']}/normal", params={"from": "2026-11-01", "to": "2026-11-30"}, headers=h).json()
+    assert r["station"] == "Villa Mercedes" and r["years"] == 11 and float(r["mean_mm"]) == 60.0
+    assert client.get(f"{API}/analytics/gauge/{g['id']}/normal", params={"from": "2025-01-01", "to": "2026-11-30"}, headers=h).status_code == 422

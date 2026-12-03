@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { api, Day, fmtMM, Gauge, isNetworkError, lastGauge, Month, NeighborCheck, Summary, todayAR } from "../lib/api";
+import { api, Day, fmtMM, Gauge, isNetworkError, lastGauge, Month, NeighborCheck, Normal, Summary, todayAR } from "../lib/api";
 import {
   addMonths, cumulative, daysBetween, monthEnd, monthGrid, monthLabel, monthStart, Preset, PRESETS, presetRange,
   rainClass, shortDate,
@@ -25,6 +25,7 @@ export default function History() {
   const [sum, setSum] = useState<Summary | null>(null);
   const [err, setErr] = useState("");
   const [checks, setChecks] = useState<Record<string, NeighborCheck>>({});
+  const [norm, setNorm] = useState<Normal>(null);
 
   useEffect(() => { api.gauges().then(({ list }) => { setGauges(list); if (!list.find((g) => g.id === gid) && list[0]) setGid(list[0].id); }); }, []);
 
@@ -43,6 +44,8 @@ export default function History() {
       .then(([d, s, m]) => { setDays(d); setSum(s); setMonths(m); })
       .catch((e) => setErr(isNetworkError(e) ? "El historial necesita conexión. Las lecturas pendientes se ven en Cargar." : e.message));
     api.neighbors(gid, from, to).then((l) => setChecks(Object.fromEntries(l.map((c) => [c.date, c])))).catch(() => setChecks({}));
+    setNorm(null);
+    if (daysBetween(from, to) <= 366) api.normal(gid, from, to).then(setNorm).catch(() => setNorm(null));
   }, [gid, from, to]);
 
   useEffect(() => {
@@ -94,6 +97,7 @@ export default function History() {
             <div><b>{sum.mean_per_observed_day_mm ? fmtMM(sum.mean_per_observed_day_mm) : "—"}</b><span>promedio por día con dato (mm)</span></div>
           </div>
           {sum.days_missing > 0 && <p className="mut">El acumulado solo suma días medidos. Los días sin medición no se cuentan como 0 mm.</p>}
+          {norm && <NormalLine n={norm} total={Number(sum.total_observed_mm)} coverage={sum.coverage_pct} />}
         </section>)}
 
       <div className="tabs" role="tablist">
@@ -105,7 +109,7 @@ export default function History() {
         onPrev={() => setCalMonth(addMonths(calMonth, -1))} onNext={() => setCalMonth(addMonths(calMonth, 1))} />}
       {view === "graf" && <Chart days={days} />}
       {view === "tabla" && (
-        <table className="hist"><thead><tr><th>Fecha</th><th className="n">mm</th><th>Estado</th><th>REM cercana</th></tr></thead>
+        <table className="hist"><thead><tr><th>Fecha</th><th className="n">mm</th><th>Estado</th><th title="REM: Red de Estaciones Meteorológicas de San Luis">REM cercana</th></tr></thead>
           <tbody>{[...days].reverse().map((d) => (
             <tr key={d.date} className={d.status === "MISSING" ? "missing" : ""}>
               <td>{d.date}</td><td className="n">{dayText(d)}</td><td>{dayLabel(d)}</td><td><Rem c={checks[d.date]} /></td>
@@ -219,5 +223,20 @@ function Rem({ c }: { c?: NeighborCheck }) {
   const t = `${c.station} (${c.km} km, ${c.window}): ${Number(c.rem_mm).toLocaleString("es-AR")} mm`;
   return c.verdict === "COINCIDE"
     ? <span title={t}>✓ {Number(c.rem_mm).toLocaleString("es-AR")}</span>
-    : <span style={{ color: "#a15c00", fontWeight: 600 }} title={t}>⚠ {Number(c.rem_mm).toLocaleString("es-AR")} · revisar</span>;
+    : <span style={{ color: "#a15c00", fontWeight: 600 }} title={t}>≠ {Number(c.rem_mm).toLocaleString("es-AR")} · distinto</span>;
+}
+
+/** Comparación con la lluvia normal de la estación REM más cercana (D52). */
+function NormalLine({ n, total, coverage }: { n: NonNullable<Normal>; total: number; coverage: number }) {
+  const mean = Number(n.mean_mm);
+  const f = (v: number | string) => Number(v).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+  const pct = mean > 0 ? Math.round((total / mean - 1) * 100) : null;
+  const ok = coverage >= 80 && pct !== null;
+  return (
+    <div className="normal" role="note">
+      <p><b>Normal para estas fechas: {f(mean)} mm</b>{ok && <> · este período: <b className={pct! < -10 ? "seco" : pct! > 10 ? "humedo" : ""}>
+        {pct! > 0 ? "+" : ""}{pct} %</b> {Math.abs(pct!) <= 10 ? "(dentro de lo normal)" : pct! < 0 ? "(más seco)" : "(más lluvioso)"}</>}</p>
+      <p className="mut">Media de {n.years} años ({n.first_year}–{n.last_year}) en la estación REM {n.station} ({String(n.km).replace(".", ",")} km), entre {f(n.min_mm)} y {f(n.max_mm)} mm.
+        {!ok && " Para comparar en %, hacen falta lecturas en al menos el 80 % de los días."} REM: Red de Estaciones Meteorológicas de San Luis.</p>
+    </div>);
 }
