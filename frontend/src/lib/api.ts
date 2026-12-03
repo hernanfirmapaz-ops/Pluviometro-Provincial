@@ -6,12 +6,16 @@ import { idbStore, Pending, Queue, SendResult } from "./queue";
 const BASE = import.meta.env.VITE_API_URL
   ?? (import.meta.env.VITE_API_HOST ? `https://${import.meta.env.VITE_API_HOST}/api/v1` : "/api/v1");
 
-export type Gauge = { id: string; establishment_id: string; establishment_name: string; code: string; name: string;
+export type Gauge = { id: string; establishment_id: string; establishment_name: string; client_name: string | null; code: string; name: string;
   lat: number; lon: number; location_source: string; location_accuracy_m: number | null; status: string; visibility: string;
   notes: string | null; warnings: string[]; instrument: "RAIN_GAUGE" | "CAN" | "CONTAINER" | "NONE"; orifice_diameter_cm: string | null };
 export type Month = { month: string; days_in_period: number; days_with_data: number; days_missing: number;
   days_with_rain: number; total_observed_mm: string; max_daily_mm: string | null; coverage_pct: number; complete: boolean };
-export type Establishment = { id: string; name: string };
+export type Establishment = { id: string; name: string; description?: string | null; client_name: string | null };
+export type EventKind = "HAIL" | "FROST" | "WIND";
+export type EventIntensity = "LEVE" | "MODERADO" | "FUERTE";
+export type WeatherEventT = { id: string; gauge_id: string; observation_date: string; kind: EventKind; intensity: EventIntensity; comment: string | null };
+export type PublicEvent = { observation_date: string; kind: EventKind; intensity: EventIntensity; lat: number; lon: number; department_name: string | null };
 export type DayStatus = "RECORDED_RAIN" | "RECORDED_ZERO" | "MISSING" | "PENDING_REVIEW" | "REJECTED" | "REPORTED_RAIN" | "REPORTED_DRY";
 export type AdminUser = { id: string; email: string; display_name: string; created_at: string; status: string };
 export type Normal = { station: string; km: number; years: number; first_year: number; last_year: number; mean_mm: string; min_mm: string; max_mm: string } | null;
@@ -118,7 +122,17 @@ export const api = {
     catch (e) { const c = cachedMe(); if (isNetworkError(e) && c) return c; throw e; }
   },
   establishments: () => req<Establishment[]>("/establishments"),
-  createEstablishment: (name: string) => post<Establishment>("/establishments", { name }),
+  createEstablishment: (name: string, client_name: string | null = null) => post<Establishment>("/establishments", { name, client_name }),
+  updateEstablishment: (id: string, name: string, client_name: string | null) =>
+    req<Establishment>(`/establishments/${id}`, { method: "PATCH", body: JSON.stringify({ name, client_name }) }),
+  events: (g: string, f: string, t: string) => req<WeatherEventT[]>(`/gauges/${g}/events?from=${f}&to=${t}`),
+  saveEvent: (b: { gauge_id: string; observation_date: string; kind: EventKind; intensity: EventIntensity; comment?: string | null }) =>
+    post<WeatherEventT>("/events", b),
+  deleteEvent: (id: string) => req<void>(`/events/${id}`, { method: "DELETE" }),
+  pushKey: () => req<{ public_key: string }>("/push/key"),
+  pushSubscribe: (s: PushSubscriptionJSON) => post<{ ok: boolean }>("/push/subscribe", s),
+  pushUnsubscribe: (endpoint: string) => post<{ ok: boolean }>("/push/unsubscribe", { endpoint }),
+  nearbyRain: () => req<{ gauge_id: string; gauge_name: string; date: string; mm: string; source: string }[]>("/alerts/nearby"),
   /** Lista de pluviómetros; sin señal devuelve la última copia guardada en el celular. */
   async gauges(): Promise<{ list: Gauge[]; offline: boolean }> {
     try { const g = await req<Gauge[]>("/gauges"); ls.set("pl_gauges", JSON.stringify(g)); return { list: g, offline: false }; }
@@ -211,6 +225,7 @@ export type RemStations = { provider: string; attribution: string; date_from: st
 
 export const publicApi = {
   gauges: () => req<PublicGauge[]>("/public/gauges"),
+  events: (days: number) => req<PublicEvent[]>(`/public/events?days=${days}`),
   daily: (id: string, f: string, t: string) => req<Day[]>(`/public/gauges/${id}/daily?from=${f}&to=${t}`),
   summary: (f: string, t: string) => req<NetworkSummary>(`/public/network-summary?from=${f}&to=${t}`),
   territories: () => req<{ attribution: string; territories: Territory[] }>("/public/territories"),

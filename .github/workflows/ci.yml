@@ -86,6 +86,8 @@ jobs:
         run: python e2e/test_clave.py
       - name: Indicador de carga
         run: python e2e/test_carga.py
+      - name: Fase 4 (clientes, granizo, resumen, API por ubicación)
+        run: python e2e/test_fase4.py
       - if: failure()
         run: cat /tmp/api.log /tmp/web.log
       - if: always()

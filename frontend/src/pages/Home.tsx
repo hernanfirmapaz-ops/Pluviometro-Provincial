@@ -1,5 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Spinner } from "../components/Loading";
+import EventsCard from "../components/Events";
+import GaugeSelect from "../components/GaugeSelect";
+import RainAlerts from "../components/RainAlerts";
 import { addDays, api, Day, fmtMM, Gauge, isNetworkError, Me, NeighborCheck, queue, Summary, todayAR } from "../lib/api";
 import { NewReading, Pending } from "../lib/queue";
 import { containerMM, dayLabel, dayText, instrumentLabel, INTENSITY, Qualifier } from "../lib/reading";
@@ -127,10 +130,10 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
   const pendingDays = new Set(pending.filter((p) => p.gauge_id === gid).map((p) => p.observation_date));
   return (
     <main className="wrap">
+      {online && <RainAlerts onPick={(id) => { setGid(id); setDate(todayAR()); }} />}
       <form className="card" onSubmit={(e) => submit(e)}>
         <h1>Registrar lluvia</h1>
-        <label>Punto de medición<select value={gid} onChange={(e) => setGid(e.target.value)}>
-          {gauges.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.code})</option>)}</select></label>
+        <GaugeSelect label="Punto de medición" gauges={gauges} value={gid} onChange={setGid} />
         {g && <p className="mut">Mide con: {instrumentLabel(g.instrument)}{g.instrument === "CONTAINER" ? ` · boca ${g.orifice_diameter_cm} cm` : ""}</p>}
         {g?.warnings.map((w) => <p key={w} className="warn">⚠ {w}</p>)}
         <label>Fecha<input type="date" value={date} max={todayAR()} onChange={(e) => setDate(e.target.value)} required /></label>
@@ -170,6 +173,7 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
         {msg && <p className={msg.ok ? "ok" : msg.warn ? "warn" : "err"} role="status">{msg.t}</p>}
         {rem && rem.verdict !== "SIN_REFERENCIA" && <RemCheck c={rem} />}
       </form>
+      {g && online && <EventsCard gid={g.id} date={date} />}
 
       {pending.length > 0 && (
         <section className="card pending" aria-live="polite">

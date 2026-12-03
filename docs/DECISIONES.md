@@ -106,3 +106,21 @@
 ## D53 — Indicador de carga (03/12/2026)
 - Todo pedido a la API pasa por un contador de pedidos en curso. Con algo en curso: **barra fina arriba** en cualquier pantalla y **ruedita "Cargando datos…" sobre el mapa**; "Cargando…" pasa a ser una ruedita con texto.
 - Aparece a los 250 ms (no parpadea en respuestas rápidas). Siempre dice solo **"Cargando datos…"**, aunque tarde (servidor de Render dormido): al productor no le interesa el motivo (pedido de Hernán).
+
+## D54 — Granizo, helada y viento fuerte (03/12/2026)
+- Tabla `weather_events` (punto, día, tipo HAIL/FROST/WIND, intensidad LEVE/MODERADO/FUERTE, comentario); uno por punto, día y tipo. Se carga en Cargar (con conexión), se ve en el Historial y en el mapa público (íconos 🧊❄️💨, últimos 7–30 días, misma ubicación aproximada ±2 km, sin nombre). Intensidad descripta en lenguaje de campo (p. ej. granizo fuerte = daño grave en el cultivo).
+
+## D55 — Vista por cliente (03/12/2026)
+- `establishments.client_name` opcional ("Productor / cliente"). Si hay clientes cargados: selector agrupado por cliente en Cargar e Historial, y lista de puntos con filtro y títulos por cliente. PATCH de establecimiento ya no borra campos que no se mandan.
+
+## D56 — Lluvia por ubicación para otras apps (03/12/2026)
+- `GET /public/rain/near?lat&lon&from&to` (≤366 días): REM más cercana (≤30 km), pluviómetros compartidos a ≤15 km (ubicación aproximada, sin nombres ni ids) y `estimate` diario: mediana de pluviómetros medidos a ≤10 km (sin rebalses) → si no, REM con día completo y sin marca → si no, `null` "sin dato". Propuesta de uso en el Complemento: spec 037 (PR #183 de ese repo, a aprobar).
+
+## D57 — Aviso "llovió cerca tuyo" (03/12/2026)
+- Web Push con claves VAPID derivadas de `JWT_SECRET` (nada que cargar en Render). El usuario activa los avisos en Cargar. El programador diario (07:17, **09:23** y 19:47) llama `POST /admin/alerts/run`: si cerca de un punto llovió ≥5 mm (REM ≤30 km: ventana 9→9 de hoy después de las 9 h, si no el día de ayer completo y no dudoso; o mediana de productores a ≤10 km) y el usuario no cargó ni hoy ni ayer → un aviso por usuario y día. Suscripciones vencidas (404/410) se borran. En Cargar se muestra el mismo aviso como cartel.
+
+## D58 — Resumen del mes como imagen (03/12/2026)
+- Historial → Calendario → "📤 Resumen de <mes> para WhatsApp": imagen 1080×1350 hecha en el celular (total, días con lluvia, máximo, barras diarias y % contra lo normal solo si hay lecturas en ≥80 % de los días). Se comparte con el menú del celular o se descarga.
+
+## D59 — Copia de seguridad semanal (03/12/2026)
+- `backup.yml`: domingos 05:23 y a mano. `pg_dump` (cliente PostgreSQL 18) → verificación con `pg_restore --list` → cifrado AES-256 (gpg) con `BACKUP_PASSPHRASE` → artifact 90 días. El repo es público: nunca se sube sin cifrar. Restauración probada localmente.

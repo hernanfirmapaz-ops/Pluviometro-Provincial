@@ -52,6 +52,7 @@ class UserOut(BaseModel):
 class EstablishmentIn(BaseModel):
     name: str = Field(min_length=1, max_length=160)
     description: str | None = None
+    client_name: str | None = Field(default=None, max_length=160)   # productor/cliente (D55)
 
 
 class EstablishmentOut(EstablishmentIn):
@@ -114,6 +115,7 @@ class GaugeOut(BaseModel):
     location_accuracy_m: int | None = None
     notes: str | None = None
     establishment_name: str = ""
+    client_name: str | None = None
     department_name: str | None = None
     warnings: list[str] = []
 
@@ -330,3 +332,34 @@ class RemStationsOut(BaseModel):
     date_to: date
     last_import_at: datetime | None
     stations: list[RemStationOut]
+
+
+EventKind = Literal["HAIL", "FROST", "WIND"]
+EventIntensity = Literal["LEVE", "MODERADO", "FUERTE"]
+
+
+class EventIn(BaseModel):
+    gauge_id: uuid.UUID
+    observation_date: date
+    kind: EventKind
+    intensity: EventIntensity
+    comment: str | None = Field(default=None, max_length=500)
+
+
+class EventOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    gauge_id: uuid.UUID
+    observation_date: date
+    kind: str
+    intensity: str
+    comment: str | None = None
+
+
+class PublicEventOut(BaseModel):
+    observation_date: date
+    kind: str
+    intensity: str
+    lat: float
+    lon: float
+    department_name: str | None = None

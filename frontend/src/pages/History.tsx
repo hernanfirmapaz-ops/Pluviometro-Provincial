@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { api, Day, fmtMM, Gauge, isNetworkError, lastGauge, Month, NeighborCheck, Normal, Summary, todayAR } from "../lib/api";
+import { api, Day, fmtMM, Gauge, isNetworkError, lastGauge, Month, NeighborCheck, Normal, Summary, WeatherEventT, todayAR } from "../lib/api";
 import {
   addMonths, cumulative, daysBetween, monthEnd, monthGrid, monthLabel, monthStart, Preset, PRESETS, presetRange,
   rainClass, shortDate,
@@ -10,6 +10,9 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "cal", label: "Calendario" }, { id: "graf", label: "Gráfico" }, { id: "tabla", label: "Tabla" }, { id: "mes", label: "Por mes" },
 ];
 import { dayLabel, dayText } from "../lib/reading";
+import { intensityLabel, kindOf } from "../lib/events";
+import GaugeSelect from "../components/GaugeSelect";
+import MonthCard from "../components/MonthCard";
 
 export default function History() {
   const today = todayAR();
@@ -26,6 +29,7 @@ export default function History() {
   const [err, setErr] = useState("");
   const [checks, setChecks] = useState<Record<string, NeighborCheck>>({});
   const [norm, setNorm] = useState<Normal>(null);
+  const [evs, setEvs] = useState<WeatherEventT[]>([]);
 
   useEffect(() => { api.gauges().then(({ list }) => { setGauges(list); if (!list.find((g) => g.id === gid) && list[0]) setGid(list[0].id); }); }, []);
 
@@ -45,6 +49,7 @@ export default function History() {
       .catch((e) => setErr(isNetworkError(e) ? "El historial necesita conexión. Las lecturas pendientes se ven en Cargar." : e.message));
     api.neighbors(gid, from, to).then((l) => setChecks(Object.fromEntries(l.map((c) => [c.date, c])))).catch(() => setChecks({}));
     setNorm(null);
+    api.events(gid, from, to).then(setEvs).catch(() => setEvs([]));
     if (daysBetween(from, to) <= 366) api.normal(gid, from, to).then(setNorm).catch(() => setNorm(null));
   }, [gid, from, to]);
 
@@ -69,8 +74,7 @@ export default function History() {
     <main className="wrap">
       <h1>Historial</h1>
       <div className="card">
-        <label>Pluviómetro<select value={gid} onChange={(e) => setGid(e.target.value)}>
-          {gauges.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.code})</option>)}</select></label>
+        <GaugeSelect label="Pluviómetro" gauges={gauges} value={gid} onChange={setGid} />
         <div className="chips" role="group" aria-label="Período">
           {PRESETS.map((p) => <button key={p.id} type="button" aria-pressed={preset === p.id}
             className={"chip" + (preset === p.id ? " on" : "")} onClick={() => choose(p.id)}>{p.label}</button>)}
@@ -98,6 +102,10 @@ export default function History() {
           </div>
           {sum.days_missing > 0 && <p className="mut">El acumulado solo suma días medidos. Los días sin medición no se cuentan como 0 mm.</p>}
           {norm && <NormalLine n={norm} total={Number(sum.total_observed_mm)} coverage={sum.coverage_pct} />}
+          {evs.length > 0 && (
+            <ul className="evlist" aria-label="Granizo, helada y viento del período">{evs.map((e) => (
+              <li key={e.id}><span>{kindOf(e.kind).icon} <b>{shortDate(e.observation_date)}</b> · {kindOf(e.kind).label} {intensityLabel(e.intensity)}{e.comment ? ` · ${e.comment}` : ""}</span></li>))}
+            </ul>)}
         </section>)}
 
       <div className="tabs" role="tablist">
@@ -107,6 +115,7 @@ export default function History() {
 
       {view === "cal" && <Calendar month={calMonth} days={calDays} today={today}
         onPrev={() => setCalMonth(addMonths(calMonth, -1))} onNext={() => setCalMonth(addMonths(calMonth, 1))} />}
+      {view === "cal" && gauges.find((x) => x.id === gid) && <MonthCard gauge={gauges.find((x) => x.id === gid)!} month={calMonth} />}
       {view === "graf" && <Chart days={days} />}
       {view === "tabla" && (
         <table className="hist"><thead><tr><th>Fecha</th><th className="n">mm</th><th>Estado</th><th title="REM: Red de Estaciones Meteorológicas de San Luis">REM cercana</th></tr></thead>
