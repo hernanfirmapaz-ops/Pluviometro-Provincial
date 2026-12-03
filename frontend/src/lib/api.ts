@@ -204,7 +204,8 @@ export type PeriodAgg = { total_mm: string | null; days_with_data: number; days_
   at_least?: boolean; days_reported_rain?: number };
 export type PublicGauge = { id: string; establishment_name: string; name: string; lat: number; lon: number;
   location_precision: string; department_id: string | null; department_name: string | null; gauge_type: string; last_observation_date: string | null; last_rainfall_mm: string | null;
-  day_status: DayStatus; day_mm: string | null; d7: PeriodAgg; d30: PeriodAgg; instrument?: string; day_qualifier?: string | null };
+  day_status: DayStatus; day_mm: string | null; d7: PeriodAgg; d30: PeriodAgg; instrument?: string; day_qualifier?: string | null;
+  yday_status: DayStatus; yday_mm: string | null; yday_qualifier?: string | null };
 export type Territory = { id: string; name: string; short_name: string; label_lat: number; label_lon: number; seat: string | null; territory_type: string; geometry: GeoJSON.MultiPolygon };
 export type DepartmentSummary = { id: string; name: string; stations_public: number; stations_with_data: number;
   median: number | null; mean: number | null; min: number | null; max: number | null };
@@ -231,6 +232,6 @@ export const publicApi = {
   territories: () => req<{ attribution: string; territories: Territory[] }>("/public/territories"),
   departments: (f: string, t: string) =>
     req<{ note: string; departments: DepartmentSummary[] }>(`/public/department-summary?from=${f}&to=${t}`),
-  rem: (days: number) => req<RemStations>(`/public/rem/stations?days=${days}`),
+  rem: (days: number, on?: string) => req<RemStations>(`/public/rem/stations?days=${days}${on ? `&on=${on}` : ""}`),
   remDaily: (id: string, f: string, t: string) => req<RemDay[]>(`/public/rem/stations/${id}/daily?from=${f}&to=${t}`),
 };

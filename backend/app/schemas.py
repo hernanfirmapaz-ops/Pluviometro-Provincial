@@ -246,6 +246,9 @@ class PublicGaugeOut(BaseModel):
     day_status: str
     day_mm: Decimal | None
     day_qualifier: str | None = None
+    yday_status: str = "MISSING"          # ayer (D60)
+    yday_mm: Decimal | None = None
+    yday_qualifier: str | None = None
     d7: Period
     d30: Period
 

@@ -58,3 +58,20 @@ def test_cambiar_cliente_no_borra_la_descripcion(client):
     e = client.post(f"{API}/establishments", json={"name": "El Bajo DEMO", "description": "lote 4"}, headers=h).json()
     r = client.patch(f"{API}/establishments/{e['id']}", json={"name": "El Bajo DEMO", "client_name": "Pérez DEMO"}, headers=h).json()
     assert r["description"] == "lote 4" and r["client_name"] == "Pérez DEMO"
+
+
+def test_mapa_publico_trae_ayer(client):
+    """D60: cada pluviómetro público trae también el dato de ayer (además de hoy, 7 y 30 días)."""
+    h = register(client)
+    g = _punto(client, h)
+    post = lambda d, mm, **kw: client.post(f"{API}/observations", json={"gauge_id": g["id"], "observation_date": d,
+                                                                       "rainfall_mm": mm, **kw}, headers=h)
+    post("2026-11-19", "12.5"); post("2026-11-20", "3")
+    p = {x["id"]: x for x in client.get(f"{API}/public/gauges", params={"on": "2026-11-20"}).json()}[g["id"]]
+    assert (p["day_mm"], p["yday_status"], p["yday_mm"]) == ("3.00", "RECORDED_RAIN", "12.50")
+    assert float(p["d7"]["total_mm"]) == 15.5
+    p = {x["id"]: x for x in client.get(f"{API}/public/gauges", params={"on": "2026-11-22"}).json()}[g["id"]]
+    assert p["yday_status"] == "MISSING" and p["yday_mm"] is None
+    post("2026-11-21", "0", measurement_status="REPORTED_RAIN")
+    p = {x["id"]: x for x in client.get(f"{API}/public/gauges", params={"on": "2026-11-22"}).json()}[g["id"]]
+    assert p["yday_status"] == "REPORTED_RAIN" and p["yday_mm"] is None
