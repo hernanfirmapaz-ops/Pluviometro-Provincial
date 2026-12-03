@@ -31,7 +31,8 @@ def test_lluvia_cerca_combina_rem_y_pluviometros(client):
     est = {x["date"]: x for x in j["estimate"]}
     assert float(est["2026-11-30"]["mm"]) == 23.0 and "mediana de 2" in est["2026-11-30"]["source"]
     assert est["2026-11-29"]["mm"] is None and est["2026-11-29"]["source"] == "sin dato"   # aviso sin medir: no se inventa
-    assert j["gauges"][0]["daily"][1]["status"] == "REPORTED_RAIN" and j["gauges"][0]["daily"][1]["mm"] is None
+    rep = [g["daily"][1] for g in j["gauges"] if g["daily"][1]["status"] == "REPORTED_RAIN"]   # el orden depende de la
+    assert len(rep) == 1 and rep[0]["mm"] is None                                              # ubicación aproximada
 
 
 def test_lluvia_cerca_solo_rem_y_rangos(client):
