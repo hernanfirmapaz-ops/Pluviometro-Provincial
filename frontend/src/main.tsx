@@ -17,7 +17,13 @@ import { guest, tourSeen } from "./lib/guest";
 import { InstallHint } from "./components/Share";
 import "./styles.css";
 
-registerSW({ immediate: true });
+// Busca versión nueva al volver a la app y cada hora (la app instalada puede quedar abierta días).
+registerSW({ immediate: true, onRegisteredSW(_url, r) {
+  if (!r) return;
+  const check = () => { if (navigator.onLine) r.update().catch(() => {}); };
+  setInterval(check, 60 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+} });
 
 type View = "cargar" | "historial" | "mapa" | "pluviometros" | "nuevo" | "admin";
 const NAV: { id: View; label: string; icon: string }[] = [

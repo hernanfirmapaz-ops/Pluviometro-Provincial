@@ -22,6 +22,8 @@ registerRoute(({ url }: { url: URL }) => /^[abc]\.tile\.openstreetmap\.org$/.tes
 
 sw.addEventListener("message", (e: any) => { if (e.data?.type === "SKIP_WAITING") sw.skipWaiting(); });
 sw.addEventListener("activate", (e: any) => e.waitUntil(sw.clients.claim()));
+// Versión nueva = se activa sola (D49): sin esto quedaba "esperando" y el usuario seguía viendo la versión vieja.
+sw.addEventListener("install", () => sw.skipWaiting());
 
 async function post(base: string, token: string, p: Pending) {
   return fetch(base + "/observations", {
