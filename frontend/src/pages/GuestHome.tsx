@@ -3,6 +3,7 @@ import { fmtMM, todayAR } from "../lib/api";
 import { guest, GuestData, GuestReading } from "../lib/guest";
 import { containerMM, dayLabel, dayText, Instrument, INSTRUMENTS, INTENSITY, Qualifier } from "../lib/reading";
 import { Guide } from "./NewGauge";
+import MapPicker, { Pos } from "../components/MapPicker";
 
 /** Carga sin cuenta: queda solo en este celular hasta que el usuario cree una cuenta. */
 export default function GuestHome({ onRegister }: { onRegister: () => void }) {
@@ -15,6 +16,8 @@ export default function GuestHome({ onRegister }: { onRegister: () => void }) {
   const [qual, setQual] = useState<Qualifier | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const inst = g.instrument;
+  const [showMap, setShowMap] = useState(!g.pos);
+  const setPos = (p: Pos) => { const n = { ...guest.get(), pos: p }; guest.set(n); setG(n); };
 
   const setInst = (i: Instrument) => { const n = { ...g, instrument: i }; guest.set(n); setG(n); setQual(null); setMsg(null); };
   const num = (s: string) => Number(s.replace(",", "."));
@@ -46,6 +49,14 @@ export default function GuestHome({ onRegister }: { onRegister: () => void }) {
         <button onClick={onRegister}>Crear cuenta gratis</button>
       </div>
       <h1>Cargar lluvia</h1>
+      <section className="card" style={{ marginBottom: 14 }}>
+        <div className="row between"><b>📍 ¿Dónde medís?</b>
+          {g.pos && <button type="button" className="link" onClick={() => setShowMap(!showMap)}>{showMap ? "Listo" : "Cambiar"}</button>}</div>
+        {g.pos && !showMap
+          ? <span className="mut">Ubicación marcada ({g.pos.lat.toFixed(3)}, {g.pos.lon.toFixed(3)}). Se usa al crear tu cuenta.</span>
+          : <><span className="mut">Usá el GPS o tocá el mapa. Queda en este celular; al crear tu cuenta se usa para tu punto de medición.</span>
+            <MapPicker value={g.pos ?? null} onChange={setPos} /></>}
+      </section>
       <form className="card" onSubmit={submit}>
         <label>¿Con qué medís?<select value={inst} onChange={(e) => setInst(e.target.value as Instrument)}>
           {INSTRUMENTS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>

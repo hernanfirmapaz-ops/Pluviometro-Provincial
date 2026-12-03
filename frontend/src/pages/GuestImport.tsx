@@ -9,7 +9,7 @@ export default function GuestImport({ shareDefault, onDone }: { shareDefault: bo
   const g = guest.get();
   const [est, setEst] = useState("");
   const [name, setName] = useState("");
-  const [pos, setPos] = useState<Pos | null>(null);
+  const [pos, setPos] = useState<Pos | null>(g.pos ?? null);
   const [share, setShare] = useState(shareDefault);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -41,7 +41,7 @@ export default function GuestImport({ shareDefault, onDone }: { shareDefault: bo
   return (
     <main className="wrap">
       <h1>Guardar tus {g.readings.length} lecturas</h1>
-      <p className="mut">Las cargaste sin cuenta en este celular ({instrumentLabel(g.instrument)}). Decinos dónde está el medidor y pasan a tu historial.</p>
+      <p className="mut">Las cargaste sin cuenta en este celular ({instrumentLabel(g.instrument)}). {g.pos ? "Revisá la ubicación y ponele un nombre al punto: pasan a tu historial." : "Decinos dónde está el medidor y pasan a tu historial."}</p>
       <form className="card" onSubmit={submit}>
         <label>Establecimiento (opcional)<input value={est} onChange={(e) => setEst(e.target.value)} placeholder="Ej.: La Aguada" /></label>
         <label>Nombre del punto<input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Ej.: Casco" /></label>

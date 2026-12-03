@@ -4,7 +4,8 @@ import { Instrument, Qualifier } from "./reading";
 // Al crear cuenta o ingresar, se ofrece pasar todo a un punto de medición de la cuenta.
 export type GuestReading = { id: string; date: string; status: "RECORDED_RAIN" | "RECORDED_ZERO" | "REPORTED_RAIN" | "REPORTED_DRY";
   mm: string; qualifier?: Qualifier | null; saved_at: string };
-export type GuestData = { instrument: Instrument; diameter_cm?: number | null; readings: GuestReading[] };
+export type GuestPos = { lat: number; lon: number; src: "GPS" | "MAP" | "MANUAL"; acc?: number };
+export type GuestData = { instrument: Instrument; diameter_cm?: number | null; pos?: GuestPos | null; readings: GuestReading[] };
 
 const KEY = "pl_guest";
 const empty = (): GuestData => ({ instrument: "RAIN_GAUGE", readings: [] });

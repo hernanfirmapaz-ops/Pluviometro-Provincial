@@ -34,6 +34,7 @@ with sync_playwright() as p:
 
     # 2) Sin cuenta: lata, 12,5 mm hoy; balde ayer (600 ml en boca de 10 cm = 76,4 mm); quedan en el celular
     pg.click("text=Cargar lluvia ahora"); pg.wait_for_selector("text=Modo sin cuenta")
+    pg.click("text=Usar mi ubicación"); pg.click("text=Listo"); pg.wait_for_selector("text=Ubicación marcada (-33.700, -65.470)")
     pg.select_option("select", "CAN")
     pg.fill("input.mm", "12,5"); pg.click("form button:has-text('Guardar')")
     pg.wait_for_selector("text=Guardado en este celular: 12,5 mm")
@@ -50,7 +51,7 @@ with sync_playwright() as p:
     pg.fill("input[type=password]", "clave-segura-9"); pg.click("text=Crear cuenta y entrar")
     pg.wait_for_selector("text=Guardar tus 2 lecturas")
     pg.fill("input[placeholder='Ej.: Casco']", "Casco DEMO")
-    pg.click("text=Usar mi ubicación"); pg.wait_for_timeout(500)
+    pg.wait_for_selector("text=Revisá la ubicación")
     pg.screenshot(path=f"{SHOTS}/bienvenida-4-pasar.png", full_page=True)
     pg.click("text=Guardar en mi cuenta"); pg.wait_for_selector("nav.bnav")
     assert pg.evaluate("localStorage.getItem('pl_guest')") is None
