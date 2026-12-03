@@ -41,14 +41,30 @@ def make_token(user_id: uuid.UUID, kind: str) -> str:
                       settings.jwt_secret, algorithm="HS256")
 
 
-def decode_token(token: str, kind: str) -> uuid.UUID:
+def _decode(token: str, kind: str) -> dict:
     try:
         data = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
     except jwt.PyJWTError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sesión vencida o inválida.")
     if data.get("typ") != kind:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token incorrecto.")
-    return uuid.UUID(data["sub"])
+    return data
+
+
+def decode_token(token: str, kind: str) -> uuid.UUID:
+    return uuid.UUID(_decode(token, kind)["sub"])
+
+
+def user_for_token(db: Session, token: str, kind: str) -> User:
+    """Usuario activo del token; rechaza sesiones emitidas antes del último cambio de clave."""
+    data = _decode(token, kind)
+    user = db.get(User, uuid.UUID(data["sub"]))
+    if not user or user.status != "ACTIVE":
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuario no válido.")
+    ch = user.password_changed_at
+    if ch and int(data.get("iat", 0)) < int((ch if ch.tzinfo else ch.replace(tzinfo=timezone.utc)).timestamp()):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "La clave cambió: ingresá de nuevo.")
+    return user
 
 
 _bearer = HTTPBearer(auto_error=False)
@@ -58,10 +74,7 @@ def current_user(cred: HTTPAuthorizationCredentials | None = Depends(_bearer),
                  db: Session = Depends(get_db)) -> User:
     if not cred:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Iniciá sesión.")
-    user = db.get(User, decode_token(cred.credentials, "access"))
-    if not user or user.status != "ACTIVE":
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuario no válido.")
-    return user
+    return user_for_token(db, cred.credentials, "access")
 
 
 def user_from_authorization(authorization: str | None, db: Session) -> User | None:
@@ -69,7 +82,6 @@ def user_from_authorization(authorization: str | None, db: Session) -> User | No
     if not authorization or not authorization.lower().startswith("bearer "):
         return None
     try:
-        user = db.get(User, decode_token(authorization.split(" ", 1)[1], "access"))
+        return user_for_token(db, authorization.split(" ", 1)[1], "access")
     except HTTPException:
         return None
-    return user if user and user.status == "ACTIVE" else None

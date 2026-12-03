@@ -13,6 +13,7 @@ export type Month = { month: string; days_in_period: number; days_with_data: num
   days_with_rain: number; total_observed_mm: string; max_daily_mm: string | null; coverage_pct: number; complete: boolean };
 export type Establishment = { id: string; name: string };
 export type DayStatus = "RECORDED_RAIN" | "RECORDED_ZERO" | "MISSING" | "PENDING_REVIEW" | "REJECTED" | "REPORTED_RAIN" | "REPORTED_DRY";
+export type AdminUser = { id: string; email: string; display_name: string; created_at: string; status: string };
 export type NeighborCheck = { date: string; verdict: "COINCIDE" | "DIFERENCIA" | "SIN_REFERENCIA"; station?: string; km?: number; window?: string; rem_mm?: string };
 export type Day = { date: string; status: DayStatus; rainfall_mm: string | null; qualifier?: string | null };
 export type Summary = { days_in_period: number; days_with_data: number; days_missing: number; days_with_rain: number;
@@ -91,6 +92,12 @@ export const api = {
   async login(email: string, password: string) {
     const t = await post<any>("/auth/login", { email, password }); tok.set(t.access_token, t.refresh_token);
   },
+  forgot: (email: string) => post<{ detail: string }>("/auth/forgot", { email }),
+  async reset(token: string, password: string) {
+    const t = await post<any>("/auth/reset", { token, password }); tok.set(t.access_token, t.refresh_token);
+  },
+  adminUsers: (q: string) => req<AdminUser[]>(`/admin/users?q=${encodeURIComponent(q)}`),
+  adminResetLink: (id: string) => post<{ url: string; expires_at: string }>(`/admin/users/${id}/reset-link`, {}),
   async me(): Promise<Me> {
     try { const m = await req<Me>("/me"); ls.set("pl_me", JSON.stringify(m)); shareSessionWithSW(); return m; }
     catch (e) { const c = cachedMe(); if (isNetworkError(e) && c) return c; throw e; }
@@ -119,7 +126,8 @@ export const api = {
   correct: (id: string, rainfall_mm: string, reason: string) =>
     post<Observation>(`/observations/${id}/corrections`, { rainfall_mm, reason }),
   daily: (g: string, f: string, t: string) => req<Day[]>(`/analytics/gauge/${g}/daily?from=${f}&to=${t}`),
-  neighbors: (g: string, f: string, t: string) => req<NeighborCheck[]>(`/analytics/gauge/${g}/neighbors?from=${f}&to=${t}`),
+  neighbors: (g: string, f: string, t: string, live = false) =>
+    req<NeighborCheck[]>(`/analytics/gauge/${g}/neighbors?from=${f}&to=${t}${live ? "&live=true" : ""}`),
   summary: (g: string, f: string, t: string) => req<Summary>(`/analytics/gauge/${g}/summary?from=${f}&to=${t}`),
   observations: (g: string, f: string, t: string) => req<Observation[]>(`/gauges/${g}/observations?from=${f}&to=${t}`),
   csv: (g: string, f: string, t: string) => req<string>(`/exports/gauge/${g}.csv?from=${f}&to=${t}`),

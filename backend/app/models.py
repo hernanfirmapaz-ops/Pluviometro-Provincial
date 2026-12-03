@@ -30,8 +30,22 @@ class User(Base):
     status: Mapped[str] = mapped_column(String(16), default="ACTIVE")
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     share_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Al cambiar la clave se invalidan las sesiones emitidas antes (D50)
+    password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class PasswordReset(Base):
+    """Enlace de un solo uso para elegir una clave nueva (D50). Se guarda solo el hash del token."""
+    __tablename__ = "password_resets"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    via: Mapped[str] = mapped_column(String(16))          # EMAIL | ADMIN
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class Establishment(Base):

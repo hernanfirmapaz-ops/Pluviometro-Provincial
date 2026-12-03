@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { api, isNetworkError, RemRun, todayAR } from "../lib/api";
+import { FormEvent, useEffect, useState } from "react";
+import { AdminUser, api, isNetworkError, RemRun, todayAR } from "../lib/api";
 import { daysBetween, Preset, PRESETS, presetRange } from "../lib/period";
 
 /** Panel del administrador: todos los datos de la red, con coordenadas exactas, para usar como fuente. */
@@ -47,6 +47,7 @@ export default function Admin() {
         <p className="mut">Para leerlo desde tu app: misma consulta por API con tu sesión de administrador
           (<code>GET /api/v1/admin/observations.csv?from=AAAA-MM-DD&amp;to=AAAA-MM-DD</code>).</p>
       </section>
+      <UsersAdmin />
       <RemAdmin />
     </main>
   );
@@ -92,6 +93,51 @@ function RemAdmin() {
       </div>
       {msg && <p className="mut" role="status">{msg}</p>}
       <p className="attr">Datos: Red de Estaciones Meteorológicas (REM) de San Luis — Universidad de La Punta</p>
+    </section>
+  );
+}
+
+
+/** Ayuda a quien perdió la clave: enlace de un solo uso (48 h) para mandar por WhatsApp (D50). */
+function UsersAdmin() {
+  const [q, setQ] = useState("");
+  const [list, setList] = useState<AdminUser[] | null>(null);
+  const [link, setLink] = useState<{ id: string; url: string; exp: string } | null>(null);
+  const [msg, setMsg] = useState("");
+  async function search(e?: FormEvent) {
+    e?.preventDefault(); setMsg(""); setLink(null);
+    try { setList(await api.adminUsers(q)); } catch (err) { setMsg(err instanceof Error ? err.message : "No se pudo conectar."); }
+  }
+  async function make(u: AdminUser) {
+    if (!confirm(`¿Generar un enlace para que ${u.display_name} elija una clave nueva? Anula los enlaces anteriores.`)) return;
+    try { const r = await api.adminResetLink(u.id); setLink({ id: u.id, url: r.url, exp: new Date(r.expires_at).toLocaleString("es-AR") }); }
+    catch (err) { setMsg(err instanceof Error ? err.message : "No se pudo conectar."); }
+  }
+  const wa = (url: string) => `https://wa.me/?text=${encodeURIComponent("Entrá a este enlace para elegir una clave nueva del Pluviómetro San Luis (vale 48 h, un solo uso): " + url)}`;
+  return (
+    <section className="card">
+      <h2>Usuarios · clave olvidada</h2>
+      <p className="mut" style={{ margin: 0 }}>Si el correo de recuperación no le llega, generá un enlace y mandáselo por WhatsApp. Es personal: no lo compartas en grupos.</p>
+      <form className="row" onSubmit={search}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre o correo" aria-label="Buscar usuario" style={{ flex: 1 }} />
+        <button>Buscar</button>
+      </form>
+      {msg && <p className="err" role="alert">{msg}</p>}
+      {list && (list.length === 0 ? <p className="mut">Sin resultados.</p> : (
+        <ul className="users">{list.map((u) => (
+          <li key={u.id}>
+            <span><b>{u.display_name}</b><br /><span className="mut">{u.email}</span></span>
+            <button className="sec" onClick={() => make(u)}>Enlace de clave</button>
+            {link?.id === u.id && (
+              <div className="linkbox">
+                <input readOnly value={link.url} aria-label="Enlace de clave nueva" onFocus={(e) => e.target.select()} />
+                <div className="row">
+                  <button type="button" onClick={() => navigator.clipboard?.writeText(link.url).then(() => setMsg(""), () => {})}>Copiar</button>
+                  <a className="btn" href={wa(link.url)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                </div>
+                <span className="mut">Vence: {link.exp}</span>
+              </div>)}
+          </li>))}</ul>))}
     </section>
   );
 }

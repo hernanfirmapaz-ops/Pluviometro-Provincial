@@ -20,6 +20,10 @@ services:
         generateValue: true
       - key: IMPORT_TOKEN
         generateValue: true   # copiarlo al secreto IMPORT_TOKEN del repo (importación diaria REM)
+      - key: RESEND_API_KEY
+        sync: false           # opcional: sin esto no se mandan correos de clave (queda el enlace por WhatsApp desde Admin)
+      - key: MAIL_FROM
+        sync: false           # opcional: "Pluviómetro San Luis <avisos@tu-dominio>"; sin dominio propio, Resend solo envía a tu correo
       - key: CORS_ORIGINS
         fromService:
           type: web

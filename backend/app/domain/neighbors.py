@@ -75,3 +75,25 @@ def compare(own_mm: Decimal, qualifier: str | None, instrument: str, refs: list[
 def nearby(stations, lat: float, lon: float) -> list[tuple[object, float]]:
     near = sorted(((s, km(lat, lon, s.lat, s.lon)) for s in stations), key=lambda x: x[1])
     return [(s, k) for s, k in near if k <= RADIUS_KM][:MAX_STATIONS]
+
+
+# --- 9 a 9 h en vivo (D50): la importación llega hasta ayer, pero quien lee a la mañana compara con la ventana
+# que terminó hoy a las 9. Se pide al portal una vez cada 15 min como máximo (toda la red en un solo pedido).
+_LIVE: dict = {}
+LIVE_TTL_S = 900
+
+
+def live_9to9(d: date, fetch) -> dict:
+    """{clave de estación: (mm, horas)} de la ventana 9→9 que termina `d`; {} si el portal no responde."""
+    import time
+
+    from .rem import parse_informe
+    hit = _LIVE.get(d)
+    if hit and time.monotonic() - hit[0] < LIVE_TTL_S:
+        return hit[1]
+    try:
+        data = parse_informe(fetch(d))
+    except Exception:
+        data = {}
+    _LIVE[d] = (time.monotonic(), data)
+    return data

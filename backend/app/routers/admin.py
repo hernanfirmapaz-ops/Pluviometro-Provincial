@@ -1,6 +1,7 @@
 """Panel del administrador de la red: todos los datos, con coordenadas exactas, para usarlos como fuente."""
 import csv
 import io
+import uuid
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -9,7 +10,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Establishment, Gauge, RainObservation, User
+from .. import password_reset as pr
+from ..models import AuditLog, Establishment, Gauge, RainObservation, User
 from ..security import current_user
 
 router = APIRouter(prefix="/admin", tags=["administración"])
@@ -68,3 +70,27 @@ def all_observations(date_from: date = Query(alias="from"), date_to: date = Quer
                     o.comment or ""])
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv; charset=utf-8",
                              headers={"Content-Disposition": f'attachment; filename="red_lluvias_{date_from}_{date_to}.csv"'})
+
+
+@router.get("/users")
+def users(q: str = "", admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """Usuarios (hasta 50), para ayudar a quien perdió la clave."""
+    st = select(User).order_by(User.created_at.desc()).limit(50)
+    if q.strip():
+        like = f"%{q.strip().lower()}%"
+        st = st.where(func.lower(User.email).like(like) | func.lower(User.display_name).like(like))
+    return [{"id": u.id, "email": u.email, "display_name": u.display_name, "created_at": u.created_at,
+             "status": u.status} for u in db.scalars(st)]
+
+
+@router.post("/users/{user_id}/reset-link")
+def reset_link(user_id: uuid.UUID, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    """Enlace de un solo uso (48 h) para mandar por WhatsApp cuando el correo no llega (D50)."""
+    u = db.get(User, user_id)
+    if not u:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No encontrado.")
+    token, exp = pr.create(db, u, "ADMIN")
+    db.add(AuditLog(actor_user_id=admin.id, action="PASSWORD_RESET_LINK", entity_type="user", entity_id=u.id,
+                    before_data=None, after_data={"expires_at": exp.isoformat()}))
+    db.commit()
+    return {"url": pr.link(token), "expires_at": exp}

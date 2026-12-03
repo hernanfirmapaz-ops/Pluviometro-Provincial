@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { addDays, api, Day, fmtMM, Gauge, isNetworkError, Me, queue, Summary, todayAR } from "../lib/api";
+import { addDays, api, Day, fmtMM, Gauge, isNetworkError, Me, NeighborCheck, queue, Summary, todayAR } from "../lib/api";
 import { NewReading, Pending } from "../lib/queue";
 import { containerMM, dayLabel, dayText, instrumentLabel, INTENSITY, Qualifier } from "../lib/reading";
 import { ShareButtons } from "../components/Share";
@@ -20,6 +20,7 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
   const [intensity, setIntensity] = useState<Qualifier | null>(null);
   const [comment, setComment] = useState("");
   const [msg, setMsg] = useState<{ t: string; ok?: boolean; warn?: boolean } | null>(null);
+  const [rem, setRem] = useState<NeighborCheck | null>(null);
   const [extreme, setExtreme] = useState(false);
   const [dup, setDup] = useState<{ id: string; mm: string } | null>(null);
   const [days, setDays] = useState<Day[]>([]);
@@ -80,7 +81,7 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
   }
 
   async function submit(e: FormEvent | null, confirm = false, kind: Kind = "measured") {
-    e?.preventDefault(); setMsg(null); setDup(null);
+    e?.preventDefault(); setMsg(null); setDup(null); setRem(null);
     const g = gauges!.find((x) => x.id === gid)!;
     const built = reading(g, kind, confirm);
     if (typeof built === "string") { setMsg({ t: built }); return; }
@@ -90,6 +91,8 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
       try { localStorage.setItem("pl_last_gauge", gid); } catch {}
       if (r.result === "synced") {
         setMsg({ ok: true, t: `Guardado: ${built.text} el ${date} en ${g.name}.` });
+        // Control contra la REM más cercana, al instante (D47/D50). Nunca bloquea: si falla, no se muestra nada.
+        api.neighbors(gid, date, date, true).then((l) => setRem(l[0] ?? null)).catch(() => {});
       } else if (r.result === "queued") {
         setMsg({ warn: true, t: `Sin conexión: ${built.text} del ${date} quedó guardado en este celular. Se enviará solo cuando vuelva la señal, aunque cierres la app.` });
       } else if (r.result === "extreme") { setExtreme(true); setMsg({ t: r.message }); return; }
@@ -164,6 +167,7 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
           </div>
         </>}
         {msg && <p className={msg.ok ? "ok" : msg.warn ? "warn" : "err"} role="status">{msg.t}</p>}
+        {rem && rem.verdict !== "SIN_REFERENCIA" && <RemCheck c={rem} />}
       </form>
 
       {pending.length > 0 && (
@@ -218,4 +222,13 @@ export default function Home({ me, online, onNewGauge, onHistory }: { me: Me; on
       </section>
     </main>
   );
+}
+
+/** Resultado del control contra la estación oficial más cercana, justo después de guardar. */
+function RemCheck({ c }: { c: NeighborCheck }) {
+  const mm = Number(c.rem_mm).toLocaleString("es-AR");
+  const where = `${c.station} (${String(c.km).replace(".", ",")} km), ${c.window}`;
+  return c.verdict === "COINCIDE"
+    ? <p className="check-rem ok" role="status">✓ Parecido a la estación oficial {where}: {mm} mm.</p>
+    : <p className="check-rem warn" role="status">⚠ La estación oficial {where} midió {mm} mm. Si te equivocaste, corregí la lectura; si no, está bien: puede haber llovido distinto.</p>;
 }
