@@ -1,9 +1,12 @@
 import { FormEvent, useState } from "react";
 import { api, ApiError } from "../lib/api";
 import { InstallHint } from "../components/Share";
+import { guest } from "../lib/guest";
 
-export default function Auth({ onDone, onMap }: { onDone: () => void; onMap: () => void }) {
-  const [mode, setMode] = useState<"reg" | "in">("reg");
+export default function Auth({ onDone, onMap, onBack, initial = "reg" }:
+  { onDone: () => void; onMap: () => void; onBack?: () => void; initial?: "reg" | "in" }) {
+  const [mode, setMode] = useState<"reg" | "in">(initial);
+  const pend = guest.count();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
@@ -24,9 +27,11 @@ export default function Auth({ onDone, onMap }: { onDone: () => void; onMap: () 
 
   return (
     <main className="wrap narrow">
+      {onBack && <button className="link" onClick={onBack}>← Volver</button>}
       <InstallHint />
-      <h1>Pluviómetro Provincial de San Luis</h1>
-      <p className="mut">Registrá la lluvia de tus pluviómetros y conservá el historial.</p>
+      <h1>{mode === "reg" ? "Creá tu cuenta gratis" : "Ingresá"}</h1>
+      <p className="mut">{pend ? `Tus ${pend} lecturas cargadas sin cuenta pasan a tu historial en el paso siguiente.`
+        : "Guardá tu historial de lluvias y miralo desde cualquier celular."}</p>
       <form className="card" onSubmit={submit}>
         <h2>{mode === "reg" ? "Crear cuenta" : "Ingresar"}</h2>
         {mode === "reg" && <label>Nombre<input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} autoComplete="name" /></label>}
@@ -41,7 +46,7 @@ export default function Auth({ onDone, onMap }: { onDone: () => void; onMap: () 
           {mode === "reg" ? "Ya tengo cuenta" : "Crear cuenta nueva"}</button>
         {msg && <p className="err" role="alert">{msg}</p>}
       </form>
-      <button className="sec wide" onClick={onMap}>Ver el mapa de lluvias sin registrarme</button>
+      {!onBack && <button className="sec wide" onClick={onMap}>Ver el mapa de lluvias sin registrarme</button>}
     </main>
   );
 }

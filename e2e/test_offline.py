@@ -18,12 +18,13 @@ d = lambda n: (_hoy - timedelta(days=n)).isoformat()
 with sync_playwright() as p:
     b = p.chromium.launch(**({"executable_path": CHROME} if CHROME else {}))
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
+    ctx.add_init_script("try { localStorage.setItem('pl_tour_visto', '1') } catch (e) {}")
     pg = ctx.new_page(); errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
     email = f"offline-{uuid.uuid4().hex[:8]}@ejemplo.com.ar"
 
     # 1) En línea: cuenta, pluviómetro, una lectura para generar conflicto después.
-    pg.goto(URL)
+    pg.goto(URL + "/#cuenta")
     pg.fill("input[autocomplete=name]", "Prueba Offline DEMO"); pg.fill("input[type=email]", email)
     pg.fill("input[type=password]", "clave-segura-9"); pg.click("text=Crear cuenta y entrar")
     pg.click("text=Agregar punto de medición")
