@@ -68,6 +68,12 @@ with sync_playwright() as p:
     pg.click("text=Hoy"); pg.wait_for_selector(".mk.r-1")     # La Aguada no midió hoy → "s/d", no 0
     pg.screenshot(path=f"{SHOTS}/mapa_2_ficha_hoy.png", full_page=True)
     assert "mediana" in pg.locator(".netsum").inner_text()
+    # "Ayer" (D60): La Aguada midió 8 mm ayer; Estancia Norte, 0
+    pg.click(".chips >> text=Ayer"); pg.wait_for_selector("text=Aportes · ayer")
+    rows = pg.locator("table.aportes tbody tr")
+    assert "8,0" in rows.filter(has_text=f"La Aguada {tag}").inner_text()
+    assert "0,0" in rows.filter(has_text=f"Estancia Norte {tag}").inner_text()
+    assert "8,0" in pg.locator(".ficha .mini").inner_text()                     # la ficha también muestra "ayer"
 
     # Vista por departamento: 9 departamentos con límites del IGN; la ficha resume sin sumar.
     pg.click(".seg >> text=Departamentos"); pg.wait_for_selector(".deplbl")

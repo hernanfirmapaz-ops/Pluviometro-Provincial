@@ -124,3 +124,6 @@
 
 ## D59 — Copia de seguridad semanal (03/12/2026)
 - `backup.yml`: domingos 05:23 y a mano. `pg_dump` (cliente PostgreSQL 18) → verificación con `pg_restore --list` → cifrado AES-256 (gpg) con `BACKUP_PASSPHRASE` → artifact 90 días. El repo es público: nunca se sube sin cifrar. Restauración probada localmente.
+
+## D60 — "Ayer" en el mapa (03/12/2026)
+- Nuevo período **Ayer** entre "Hoy" y "7 días" (pedido de Hernán): pluviómetros (`yday_status`, `yday_mm`, `yday_qualifier` en `/public/gauges`), departamentos, resumen de la red y estaciones REM (`/public/rem/stations?days=1&on=<ayer>`). La ficha de cada pluviómetro muestra hoy, ayer, 7 y 30 días.

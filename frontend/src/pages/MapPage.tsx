@@ -14,25 +14,26 @@ import {
 import { shortDate } from "../lib/period";
 import { dayLabel, dayText, instrumentLabel } from "../lib/reading";
 
-type Metric = "day" | "d7" | "d30";
+type Metric = "day" | "yday" | "d7" | "d30";
 type Mode = "pluvios" | "deptos" | "rem";
 type RemSort = "mm" | "depto" | "nombre";
 const METRICS: { id: Metric; label: string; days: number }[] = [
-  { id: "day", label: "Hoy", days: 1 }, { id: "d7", label: "7 días", days: 7 }, { id: "d30", label: "30 días", days: 30 },
+  { id: "day", label: "Hoy", days: 1 }, { id: "yday", label: "Ayer", days: 1 }, { id: "d7", label: "7 días", days: 7 }, { id: "d30", label: "30 días", days: 30 },
 ];
 // Cortes de la escala secuencial por métrica (mm). Clase 0 = 0 mm medido; -1 = sin dato.
-const BREAKS: Record<Metric, number[]> = { day: [0.1, 5, 15, 30, 60], d7: [0.1, 10, 30, 60, 120], d30: [0.1, 25, 60, 120, 200] };
+const BREAKS: Record<Metric, number[]> = { day: [0.1, 5, 15, 30, 60], yday: [0.1, 5, 15, 30, 60], d7: [0.1, 10, 30, 60, 120], d30: [0.1, 25, 60, 120, 200] };
 const FILL = ["#eef3f8", "#d6e6f7", "#a9cbef", "#5f9de0", "#2a6cc0", "#0f3f86"];
 const SL_BOUNDS: L.LatLngBoundsExpression = [[-35.95, -67.45], [-31.85, -64.85]];
 
 /** Texto del aporte: mm (con "≥" si rebalsó, "inap." si llovió <1 mm) o reporte sin medición. Clase extra para el marcador. */
 export function aporte(g: PublicGauge, m: Metric): { text: string; extra: string } {
   const v = valueOf(g, m);
-  if (m === "day") {
-    if (g.day_status === "REPORTED_RAIN") return { text: "llovió", extra: " rep" };
-    if (g.day_status === "REPORTED_DRY") return { text: "no", extra: " rep no" };
-    if (g.day_qualifier === "TRACE") return { text: "inap.", extra: "" };
-    if (v !== null && g.day_qualifier === "OVERFLOW") return { text: "≥" + fmtMM(v), extra: "" };
+  if (m === "day" || m === "yday") {
+    const st = m === "day" ? g.day_status : g.yday_status, q = m === "day" ? g.day_qualifier : g.yday_qualifier;
+    if (st === "REPORTED_RAIN") return { text: "llovió", extra: " rep" };
+    if (st === "REPORTED_DRY") return { text: "no", extra: " rep no" };
+    if (q === "TRACE") return { text: "inap.", extra: "" };
+    if (v !== null && q === "OVERFLOW") return { text: "≥" + fmtMM(v), extra: "" };
   } else {
     const p = g[m];
     if (v === null && (p.days_reported_rain ?? 0) > 0) return { text: `${p.days_reported_rain} d`, extra: " rep" };
@@ -42,10 +43,11 @@ export function aporte(g: PublicGauge, m: Metric): { text: string; extra: string
 }
 export function valueOf(g: PublicGauge, m: Metric): number | null {
   if (m === "day") return g.day_status === "MISSING" || g.day_mm === null ? null : Number(g.day_mm);
+  if (m === "yday") return g.yday_status === "MISSING" || g.yday_mm === null ? null : Number(g.yday_mm);
   const p = g[m]; return p.total_mm === null ? null : Number(p.total_mm);
 }
 export function remValue(s: RemStation, m: Metric): number | null {
-  const v = m === "day" ? s.day_mm : s.period_mm; return v === null ? null : Number(v);
+  const v = m === "day" || m === "yday" ? s.day_mm : s.period_mm; return v === null ? null : Number(v);
 }
 export function klass(v: number | null, m: Metric) {
   if (v === null) return -1;
@@ -78,15 +80,16 @@ export default function MapPage() {
   const labels = useRef<L.LayerGroup>();
   const today = todayAR();
   const days = METRICS.find((x) => x.id === metric)!.days;
-  const from = addDays(today, -(days - 1));
+  const to = metric === "yday" ? addDays(today, -1) : today;   // "Ayer" (D60): un solo día, el de ayer
+  const from = addDays(to, -(days - 1));
 
   useEffect(() => {
     publicApi.gauges().then(setList).catch((e) => { setList([]); setErr(isNetworkError(e) ? "El mapa necesita conexión." : e.message); });
     publicApi.territories().then((t) => { setTerr(t.territories); setAttrib(t.attribution); }).catch(() => {});
   }, []);
   useEffect(() => {
-    publicApi.summary(from, today).then(setSum).catch(() => setSum(null));
-    publicApi.departments(from, today).then((r) => setDeps(r.departments)).catch(() => setDeps([]));
+    publicApi.summary(from, to).then(setSum).catch(() => setSum(null));
+    publicApi.departments(from, to).then((r) => setDeps(r.departments)).catch(() => setDeps([]));
     publicApi.events(Math.min(Math.max(days, 7), 30)).then(setEvents).catch(() => setEvents([]));
   }, [metric]);
 
@@ -103,8 +106,8 @@ export default function MapPage() {
   }, [mode, events]);
   useEffect(() => {
     if (mode !== "rem") return;
-    publicApi.rem(days).then(setRem).catch((e) => setErr(isNetworkError(e) ? "La red REM necesita conexión." : e.message));
-  }, [mode, days]);
+    publicApi.rem(days, metric === "yday" ? to : undefined).then(setRem).catch((e) => setErr(isNetworkError(e) ? "La red REM necesita conexión." : e.message));
+  }, [mode, days, metric]);
 
   // Estaciones oficiales REM: cuadrados (se distinguen de los pluviómetros de productores, que son redondeados)
   useEffect(() => {
@@ -280,7 +283,7 @@ export default function MapPage() {
           <table className="hist aportes rem"><thead><tr><th>Estación</th><th className="n">mm</th><th>Último dato</th></tr></thead>
             <tbody>{remRanked.map((s) => {
               const v = remValue(s, metric);
-              const cov = metric === "day" ? "" : ` · ${s.days_with_data}/${s.days_in_period} d`;
+              const cov = metric === "day" || metric === "yday" ? "" : ` · ${s.days_with_data}/${s.days_in_period} d`;
               return (
                 <tr key={s.external_id} onClick={() => pickRem(s)} className={(v === null ? "missing " : "") + (selRem?.external_id === s.external_id ? "selrow" : "")}>
                   <td><button className="link rowlink" onClick={() => pickRem(s)}>{s.name}</button>
@@ -311,7 +314,7 @@ export default function MapPage() {
           <table className="hist aportes"><thead><tr><th>Establecimiento</th><th className="n">mm</th><th>Última lectura</th></tr></thead>
             <tbody>{ranked.map((g) => {
               const v = valueOf(g, metric);
-              const cov = metric === "day" ? "" : ` · ${g[metric].days_with_data}/${g[metric].days_in_period} d`;
+              const cov = metric === "day" || metric === "yday" ? "" : ` · ${g[metric].days_with_data}/${g[metric].days_in_period} d`;
               return (
                 <tr key={g.id} onClick={() => pick(g)} className={(v === null ? "missing " : "") + (sel?.id === g.id ? "selrow" : "")}>
                   <td><button className="link rowlink" onClick={() => pick(g)}>{g.establishment_name}</button>
@@ -339,6 +342,7 @@ function Ficha({ g, onClose }: { g: PublicGauge; onClose: () => void }) {
         <button className="sec" onClick={onClose} aria-label="Cerrar ficha">✕</button></div>
       <div className="mini">
         <div><b>{(() => { const a = aporte(g, "day"); return a.text === "s/d" ? "—" : a.text; })()}</b><span>hoy{g.instrument === "NONE" ? "" : " (mm)"}</span></div>
+        <div><b>{(() => { const a = aporte(g, "yday"); return a.text === "s/d" ? "—" : a.text; })()}</b><span>ayer{g.instrument === "NONE" ? "" : " (mm)"}</span></div>
         <div><b>{g.d7.total_mm === null ? "—" : fmtMM(g.d7.total_mm)}</b><span>7 días · {g.d7.days_with_data}/7 con dato</span></div>
         <div><b>{g.d30.total_mm === null ? "—" : fmtMM(g.d30.total_mm)}</b><span>30 días · {g.d30.days_with_data}/30 con dato</span></div>
       </div>

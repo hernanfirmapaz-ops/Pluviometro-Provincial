@@ -60,6 +60,14 @@ def _period(rows, d1: date, d2: date, quals: dict | None = None) -> Period:
                   days_reported_rain=sum(1 for d in days if d.status == MeasurementStatus.REPORTED_RAIN))
 
 
+def _public_day(d: date, r: dict) -> tuple[str, Decimal | None]:
+    day = calendar(d, d, r)[0]
+    if day.status not in (MeasurementStatus.RECORDED_RAIN, MeasurementStatus.RECORDED_ZERO, MeasurementStatus.MISSING,
+                          *REPORTED):
+        return MeasurementStatus.MISSING.value, None   # rechazados/en revisión no se publican
+    return day.status.value, day.mm
+
+
 @router.get("/gauges", response_model=list[PublicGaugeOut])
 def public_gauges(on: date | None = Query(default=None, description="Día de referencia (por defecto hoy en San Luis)"),
                   db: Session = Depends(get_db)):
@@ -83,12 +91,9 @@ def public_gauges(on: date | None = Query(default=None, description="Día de ref
     out = []
     for g in gauges:
         r = rows.get(g.id, {})
-        day = calendar(ref, ref, r)[0]
-        if day.status not in (MeasurementStatus.RECORDED_RAIN, MeasurementStatus.RECORDED_ZERO, MeasurementStatus.MISSING,
-                              *REPORTED):
-            day_status, day_mm = MeasurementStatus.MISSING.value, None  # rechazados/en revisión no se publican
-        else:
-            day_status, day_mm = day.status.value, day.mm
+        day_status, day_mm = _public_day(ref, r)
+        yday = ref - timedelta(days=1)
+        yday_status, yday_mm = _public_day(yday, r)
         gq = quals.get(g.id, {})
         lat, lon = approx_location(g.id, g.lat, g.lon)
         lo = last.get(g.id)
@@ -97,7 +102,8 @@ def public_gauges(on: date | None = Query(default=None, description="Día de ref
             instrument=g.instrument, day_qualifier=gq.get(ref) if day_status != MeasurementStatus.MISSING.value else None,
             department_id=g.territory_id, department_name=names.get(g.territory_id),
             last_observation_date=lo.observation_date if lo else None, last_rainfall_mm=lo.rainfall_mm if lo else None,
-            day_status=day_status, day_mm=day_mm,
+            day_status=day_status, day_mm=day_mm, yday_status=yday_status, yday_mm=yday_mm,
+            yday_qualifier=gq.get(yday) if yday_status != MeasurementStatus.MISSING.value else None,
             d7=_period(r, ref - timedelta(days=6), ref, gq), d30=_period(r, ref - timedelta(days=29), ref, gq)))
     return out
 
