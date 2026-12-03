@@ -90,3 +90,8 @@
 - **Plan B sin correo**: Admin → "Usuarios · clave olvidada" → enlace de 48 h para mandar por WhatsApp. Cada enlace nuevo anula los anteriores. Todo queda en `audit_log`.
 - Al cambiar la clave se cortan las sesiones abiertas en otros equipos (`users.password_changed_at`; tokens con `iat` anterior → 401). Migración 0007.
 - **Control al guardar**: después de guardar con conexión, se muestra ✓ / ⚠ frente a la REM más cercana. Como la importación llega hasta ayer, con `live=true` (rango ≤3 días) se pide al portal la ventana 9→9 de ayer/hoy en el momento (un pedido para toda la red, caché 15 min). Nunca bloquea.
+
+## D51 — Correo por Brevo, no por Gmail SMTP (03/12/2026)
+- El plan gratis de Render bloquea la salida por los puertos SMTP (25, 465, 587) desde sep/2025: Gmail por SMTP no funciona ahí.
+- Se usa **Brevo** por API HTTPS (gratis, 300 correos/día) con un **Gmail de la red verificado como remitente** (`BREVO_API_KEY` + `MAIL_FROM_EMAIL`). Tiene prioridad sobre Resend (que sin dominio propio solo envía al dueño de la cuenta).
+- Riesgo: un remitente @gmail.com enviado por un tercero puede caer en Spam. Si pasa seguido → dominio propio verificado en Brevo. El enlace por WhatsApp desde Admin sigue como plan B.

@@ -55,7 +55,7 @@ with sync_playwright() as p:
     pg.screenshot(path=f"{SHOTS}/bienvenida-4-pasar.png", full_page=True)
     pg.click("text=Guardar en mi cuenta"); pg.wait_for_selector("nav.bnav")
     assert pg.evaluate("localStorage.getItem('pl_guest')") is None
-    pg.click("nav.bnav >> text=Historial"); pg.click("text=Tabla"); pg.wait_for_selector("table.hist")
+    pg.click("nav.bnav >> text=Historial"); pg.click("text=Tabla"); pg.wait_for_selector("table.hist >> text=76,4")
     t = pg.inner_text("table.hist")
     assert "12,5" in t and "76,4" in t, t
     assert not errors, errors

@@ -54,16 +54,35 @@ def find_valid(db: Session, token: str) -> PasswordReset | None:
     return r if exp > datetime.now(timezone.utc) else None
 
 
+SUBJECT = "Elegí una clave nueva — Pluviómetro San Luis"
+
+
+def _text(name: str, url: str) -> str:
+    return (f"Hola {name}:\n\nPara elegir una clave nueva entrá a este enlace (vale 1 hora y se usa una sola vez):\n"
+            f"{url}\n\nSi no lo pediste, ignorá este correo: tu clave sigue igual.\n\nPluviómetro Provincial de San Luis")
+
+
+def _request(to: str, name: str, url: str) -> urllib.request.Request | None:
+    """Pedido HTTPS al proveedor configurado: Brevo, si no Resend; None si no hay ninguno."""
+    if settings.brevo_api_key and settings.mail_from_email:
+        body = {"sender": {"name": settings.mail_from_name, "email": settings.mail_from_email},
+                "to": [{"email": to, "name": name}], "subject": SUBJECT, "textContent": _text(name, url)}
+        return urllib.request.Request("https://api.brevo.com/v3/smtp/email", data=json.dumps(body).encode(), method="POST",
+                                      headers={"api-key": settings.brevo_api_key.strip(), "accept": "application/json",
+                                               "Content-Type": "application/json"})
+    if settings.resend_api_key:
+        body = {"from": settings.mail_from, "to": [to], "subject": SUBJECT, "text": _text(name, url)}
+        return urllib.request.Request("https://api.resend.com/emails", data=json.dumps(body).encode(), method="POST",
+                                      headers={"Authorization": f"Bearer {settings.resend_api_key.strip()}",
+                                               "Content-Type": "application/json"})
+    return None
+
+
 def send_email(to: str, name: str, url: str) -> bool:
-    """Envía el enlace por Resend. Sin clave configurada devuelve False (no es error)."""
-    if not settings.resend_api_key:
+    """Envía el enlace por correo. Sin proveedor configurado devuelve False (no es error)."""
+    req = _request(to, name, url)
+    if req is None:
         return False
-    body = {"from": settings.mail_from, "to": [to], "subject": "Elegí una clave nueva — Pluviómetro San Luis",
-            "text": f"Hola {name}:\n\nPara elegir una clave nueva entrá a este enlace (vale 1 hora y se usa una sola vez):\n"
-                    f"{url}\n\nSi no lo pediste, ignorá este correo: tu clave sigue igual.\n\nPluviómetro Provincial de San Luis"}
-    req = urllib.request.Request("https://api.resend.com/emails", data=json.dumps(body).encode(), method="POST",
-                                 headers={"Authorization": f"Bearer {settings.resend_api_key}",
-                                          "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=15) as r:
             return 200 <= r.status < 300

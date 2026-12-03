@@ -75,3 +75,20 @@ def test_enlace_del_administrador(client, monkeypatch):
     s = client.session_factory()
     assert s.query(PasswordReset).one().via == "ADMIN"
     assert s.query(User).filter_by(email="ana@ejemplo.com.ar").one().password_changed_at is not None
+
+
+def test_proveedor_de_correo(monkeypatch):
+    for k, v in (("brevo_api_key", ""), ("mail_from_email", ""), ("resend_api_key", "")):
+        monkeypatch.setattr(settings, k, v)
+    assert pr._request("a@b.com", "A", "https://x/#clave=t") is None
+    monkeypatch.setattr(settings, "resend_api_key", "re_x")
+    assert pr._request("a@b.com", "A", "https://x").full_url == "https://api.resend.com/emails"
+    monkeypatch.setattr(settings, "brevo_api_key", " xkeysib-x ")
+    assert pr._request("a@b.com", "A", "https://x").full_url == "https://api.resend.com/emails"   # falta el remitente
+    monkeypatch.setattr(settings, "mail_from_email", "pluviometrosanluis@gmail.com")
+    r = pr._request("ana@ejemplo.com.ar", "Ana", "https://x/#clave=t")
+    import json
+    body = json.loads(r.data)
+    assert r.full_url == "https://api.brevo.com/v3/smtp/email" and r.get_header("Api-key") == "xkeysib-x"
+    assert body["sender"]["email"] == "pluviometrosanluis@gmail.com" and body["to"][0]["email"] == "ana@ejemplo.com.ar"
+    assert "https://x/#clave=t" in body["textContent"]

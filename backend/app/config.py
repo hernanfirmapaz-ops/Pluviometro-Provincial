@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     # Recuperación de clave por correo (D50). Sin RESEND_API_KEY no se envían correos: el administrador genera el
     # enlace desde Admin y lo manda por WhatsApp.
     resend_api_key: str = ""
+    # Brevo (D51): funciona por HTTPS en el plan gratis de Render (que bloquea SMTP) y acepta como remitente un
+    # correo verificado (p. ej. un Gmail de la red) sin dominio propio. Tiene prioridad sobre Resend.
+    brevo_api_key: str = ""
+    mail_from_email: str = ""
+    mail_from_name: str = "Pluviómetro San Luis"
     mail_from: str = "Pluviómetro San Luis <onboarding@resend.dev>"
     app_url: str = "https://pluviometro-web.onrender.com"
 
