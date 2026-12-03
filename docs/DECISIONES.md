@@ -105,4 +105,4 @@
 
 ## D53 — Indicador de carga (03/12/2026)
 - Todo pedido a la API pasa por un contador de pedidos en curso. Con algo en curso: **barra fina arriba** en cualquier pantalla y **ruedita "Cargando datos…" sobre el mapa**; "Cargando…" pasa a ser una ruedita con texto.
-- Aparece a los 250 ms (no parpadea en respuestas rápidas). A los **6 s** seguidos cambia a "Despertando el servidor… puede tardar hasta un minuto": el plan gratis de Render duerme el servicio sin uso.
+- Aparece a los 250 ms (no parpadea en respuestas rápidas). Siempre dice solo **"Cargando datos…"**, aunque tarde (servidor de Render dormido): al productor no le interesa el motivo (pedido de Hernán).
