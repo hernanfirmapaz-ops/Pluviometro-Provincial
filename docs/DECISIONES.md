@@ -102,3 +102,7 @@
 - El control deja de decir "⚠ revisar": dice **"≠ distinto"** y aclara que en verano la lluvia cambia mucho en pocos km.
 - Mapa REM: referencias (— * ⚠) en un recuadro visible; ⚠ = "dato dudoso".
 - Historial: período **Campaña (jul–jun)** y **lluvia normal**: media de los mismos días en años anteriores (desde 2008) en la estación REM más cercana (≤30 km), solo años con ≥90 % de días con registro completo y sin días "AISLADO"; mínimo 5 años. El % contra lo normal se muestra si el pluviómetro tiene dato en ≥80 % de los días; ±10 % = dentro de lo normal. `GET /analytics/gauge/{id}/normal` (períodos ≤1 año).
+
+## D53 — Indicador de carga (03/12/2026)
+- Todo pedido a la API pasa por un contador de pedidos en curso. Con algo en curso: **barra fina arriba** en cualquier pantalla y **ruedita "Cargando datos…" sobre el mapa**; "Cargando…" pasa a ser una ruedita con texto.
+- Aparece a los 250 ms (no parpadea en respuestas rápidas). A los **6 s** seguidos cambia a "Despertando el servidor… puede tardar hasta un minuto": el plan gratis de Render duerme el servicio sin uso.
