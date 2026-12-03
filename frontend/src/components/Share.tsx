@@ -5,9 +5,12 @@ export const siteUrl = () => location.origin + "/";
 
 export const MESSAGES = {
   invitar: (url: string) =>
-    `Te invito a registrar la lluvia de tu campo en el *${APP}*. Es gratis, se usa desde el celular y funciona sin señal. ` +
-    `Tus datos suman al mapa de lluvias de la provincia.\n\n👉 ${url}`,
-  mapa: (url: string) => `Mirá cuánto llovió en San Luis según los pluviómetros de los productores:\n\n👉 ${url}#mapa`,
+    `🌧️ ¿Cuánto llovió en tu campo? Anotalo en el *${APP}*.\n\n` +
+    `✅ Gratis, desde el celular y sin señal\n✅ Sirve pluviómetro, lata o balde (o avisar solo si llovió)\n` +
+    `✅ Se compara con la estación oficial más cercana\n✅ Podés probar sin registrarte\n\n` +
+    `Tu dato suma al mapa de lluvias de la provincia (ubicación aproximada, nunca tu nombre).\n\n👉 ${url}`,
+  mapa: (url: string) =>
+    `Mirá cuánto llovió en San Luis: productores y las 59 estaciones oficiales de la REM en un solo mapa.\n\n👉 ${url}#mapa`,
 };
 
 /** Botones para compartir por WhatsApp (wa.me funciona en celular y PC), menú del sistema o copiar el link. */

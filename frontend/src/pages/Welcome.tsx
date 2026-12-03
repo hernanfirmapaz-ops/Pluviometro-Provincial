@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { fmtMM, publicApi } from "../lib/api";
 import { guest } from "../lib/guest";
-import { InstallHint } from "../components/Share";
+import { InstallHint, ShareButtons } from "../components/Share";
 
 type Red = { date: string; withRain: number; total: number; max: { name: string; mm: number } | null };
 
@@ -46,6 +46,10 @@ export default function Welcome({ onGuest, onAuth, onMap, onTour }:
           <div className="row"><button onClick={() => onAuth("reg")}>Crear cuenta</button><button className="sec" onClick={() => onAuth("in")}>Ya tengo cuenta</button></div>
         </div>
         <button className="link" onClick={onTour}>❓ ¿Cómo funciona? (1 minuto)</button>
+        <section className="card invite">
+          <b>Pasale la app a otro productor</b>
+          <ShareButtons kind="invitar" compact />
+        </section>
       </div>
     </main>
   );
