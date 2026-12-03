@@ -1,0 +1,45 @@
+name: Copia de seguridad semanal
+# Domingos 05:23 (San Luis) + a mano. Vuelca la base de Neon, la cifra con BACKUP_PASSPHRASE (AES-256, gpg) y la
+# guarda como artifact por 90 días. El repo es público: SIN cifrar no se sube nada (correos, coordenadas exactas).
+# Secretos de repositorio: DATABASE_URL_BACKUP (enlace de conexión de Neon) y BACKUP_PASSPHRASE (frase larga, guardala).
+# Restaurar: gpg -d pluvio-AAAA-MM-DD.dump.gpg > pluvio.dump && pg_restore --no-owner -d "$URL_NUEVA" pluvio.dump
+on:
+  schedule:
+    - cron: "23 8 * * 0"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Cliente de PostgreSQL 18
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-18 >/dev/null
+      - name: Volcar y cifrar
+        env:
+          DB: ${{ secrets.DATABASE_URL_BACKUP }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          [ -n "$DB" ] && [ -n "$PASS" ] || { echo "::error::Faltan los secretos DATABASE_URL_BACKUP / BACKUP_PASSPHRASE"; exit 1; }
+          [ ${#PASS} -ge 16 ] || { echo "::error::BACKUP_PASSPHRASE debe tener al menos 16 caracteres"; exit 1; }
+          DB=$(printf '%s' "$DB" | sed -E "s/^psql +//; s/^['\"]//; s/['\"]$//; s/^postgresql\+psycopg:/postgresql:/")
+          F=pluvio-$(TZ=America/Argentina/San_Luis date +%F).dump
+          umask 077
+          /usr/lib/postgresql/18/bin/pg_dump --format=custom --no-owner --no-privileges -d "$DB" -f "$F" 2> err.txt \
+            || { sed -E 's#postgres(ql)?://[^ ]*#<url oculta>#g' err.txt; exit 1; }
+          /usr/lib/postgresql/18/bin/pg_restore --list "$F" > lista.txt     # verifica que el volcado se pueda leer
+          echo "Tablas: $(grep -c ' TABLE DATA ' lista.txt) · tamaño: $(du -h "$F" | cut -f1)"
+          printf '%s' "$PASS" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "$F.gpg" "$F"
+          shred -u "$F"; ls -la "$F.gpg"
+          echo "ARCHIVO=$F.gpg" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVO }}
+          path: ${{ env.ARCHIVO }}
+          retention-days: 90
+          if-no-files-found: error

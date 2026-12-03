@@ -5,9 +5,11 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ShareButtons } from "../components/Share";
 import { MapLoading, Spinner } from "../components/Loading";
+import { intensityLabel, kindOf } from "../lib/events";
 import {
   addDays, Day, DepartmentSummary, fmtMM, isNetworkError, NetworkSummary, PublicGauge, publicApi, RemDay, RemStation, RemStations,
   Territory, todayAR,
+  PublicEvent,
 } from "../lib/api";
 import { shortDate } from "../lib/period";
 import { dayLabel, dayText, instrumentLabel } from "../lib/reading";
@@ -53,6 +55,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 export default function MapPage() {
   const [list, setList] = useState<PublicGauge[] | null>(null);
+  const [events, setEvents] = useState<PublicEvent[]>([]);
+  const evLayer = useRef<L.LayerGroup>();
   const [sum, setSum] = useState<NetworkSummary | null>(null);
   const [terr, setTerr] = useState<Territory[]>([]);
   const [attrib, setAttrib] = useState("");
@@ -83,7 +87,20 @@ export default function MapPage() {
   useEffect(() => {
     publicApi.summary(from, today).then(setSum).catch(() => setSum(null));
     publicApi.departments(from, today).then((r) => setDeps(r.departments)).catch(() => setDeps([]));
+    publicApi.events(Math.min(Math.max(days, 7), 30)).then(setEvents).catch(() => setEvents([]));
   }, [metric]);
+
+  // Granizo, helada y viento (D54): íconos encima de todo, en la vista de pluviómetros (mínimo últimos 7 días)
+  useEffect(() => {
+    evLayer.current?.remove(); evLayer.current = undefined;
+    if (!map.current || mode !== "pluvios" || !events.length) return;
+    evLayer.current = L.layerGroup(events.map((e) => {
+      const k = kindOf(e.kind);
+      return L.marker([e.lat, e.lon], { zIndexOffset: 5000, keyboard: false, title: `${k.label} ${intensityLabel(e.intensity)} · ${shortDate(e.observation_date)}`,
+        icon: L.divIcon({ className: "", iconSize: [26, 26], iconAnchor: [13, 30], html: `<div class="evmk">${k.icon}</div>` }) })
+        .bindPopup(`<b>${k.icon} ${k.label} ${intensityLabel(e.intensity)}</b><br>${shortDate(e.observation_date)}${e.department_name ? ` · ${esc(e.department_name)}` : ""}<br><small>Ubicación aproximada (±2 km)</small>`);
+    })).addTo(map.current);
+  }, [mode, events]);
   useEffect(() => {
     if (mode !== "rem") return;
     publicApi.rem(days).then(setRem).catch((e) => setErr(isNetworkError(e) ? "La red REM necesita conexión." : e.message));
@@ -217,6 +234,7 @@ export default function MapPage() {
         <span><span className="sw r5" />≥{BREAKS[metric][4]} mm</span>
         {mode === "deptos" && <span>· color = mediana de los pluviómetros del departamento</span>}
         {mode === "rem" && <span><span className="mkdot inl" /> estación REM sin dato · cuadrados = estaciones oficiales</span>}
+        {mode === "pluvios" && events.length > 0 && <span>· 🧊 granizo ❄️ helada 💨 viento fuerte ({events.length} en los últimos {Math.min(Math.max(days, 7), 30)} días)</span>}
       </div>
       <ShareButtons kind="mapa" compact />
       {err && <p className="warn">{err}</p>}

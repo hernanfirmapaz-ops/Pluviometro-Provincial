@@ -5,6 +5,7 @@ import { Instrument, INSTRUMENTS } from "../lib/reading";
 
 export default function NewGauge({ onDone, onCancel, shareDefault }: { onDone: () => void; onCancel: () => void; shareDefault: boolean }) {
   const [ests, setEsts] = useState<Establishment[]>([]);
+  const [client, setClient] = useState("");
   const [estId, setEstId] = useState("");
   const [newEst, setNewEst] = useState("");
   const [name, setName] = useState("");
@@ -24,7 +25,7 @@ export default function NewGauge({ onDone, onCancel, shareDefault }: { onDone: (
     if (instrument === "CONTAINER" && !(d >= 3 && d <= 100)) { setMsg("Medí el ancho de la boca del recipiente (entre 3 y 100 cm)."); return; }
     try {
       let establishment_id = estId;
-      if (!establishment_id || newEst) establishment_id = (await api.createEstablishment(newEst || "Mi campo")).id;
+      if (!establishment_id || newEst) establishment_id = (await api.createEstablishment(newEst || "Mi campo", client.trim() || null)).id;
       await api.createGauge({ establishment_id, name, code: code || name.slice(0, 20).toUpperCase(),
         lat: pos.lat, lon: pos.lon, location_source: pos.src, instrument,
         ...(instrument === "CONTAINER" ? { orifice_diameter_cm: d } : {}), visibility: share ? "PUBLIC_APPROX" : "PRIVATE", location_accuracy_m: pos.acc ? Math.round(pos.acc) : null });
@@ -42,6 +43,10 @@ export default function NewGauge({ onDone, onCancel, shareDefault }: { onDone: (
         ) : null}
         <label>{ests.length ? "…o crear establecimiento nuevo" : "Establecimiento"}
           <input value={newEst} onChange={(e) => setNewEst(e.target.value)} placeholder="Ej.: La Aguada" required={!ests.length} /></label>
+        {(newEst || !ests.length) && (
+          <label>Productor / cliente (opcional)
+            <input value={client} onChange={(e) => setClient(e.target.value)} placeholder="Ej.: Juan Pérez" maxLength={160} />
+            <small className="mut">Para agrónomos que cargan lluvia de varios productores: la app los agrupa por cliente.</small></label>)}
         <fieldset className="instr"><legend>¿Con qué medís la lluvia?</legend>
           {INSTRUMENTS.map((x) => (
             <label key={x.id} className={"opt" + (instrument === x.id ? " on" : "")}>

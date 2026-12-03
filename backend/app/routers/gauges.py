@@ -40,6 +40,7 @@ def _department(db: Session, lat: float, lon: float):
 def _out(g: Gauge) -> GaugeOut:
     o = GaugeOut.model_validate(g)
     o.establishment_name = g.establishment.name
+    o.client_name = g.establishment.client_name
     if g.territory_id:
         t = object_session(g).get(Territory, g.territory_id)
         o.department_name = t.name if t else None
@@ -74,8 +75,11 @@ def get_establishment(est_id: uuid.UUID, user: User = Depends(current_user), db:
 def patch_establishment(est_id: uuid.UUID, body: EstablishmentIn, user: User = Depends(current_user),
                         db: Session = Depends(get_db)):
     e = owned_establishment(db, user, est_id)
-    before = {"name": e.name, "description": e.description}
-    e.name, e.description = body.name, body.description
+    before = {"name": e.name, "description": e.description, "client_name": e.client_name}
+    e.name = body.name
+    for f in ("description", "client_name"):          # solo lo que vino en el pedido (no borra lo que no se mandó)
+        if f in body.model_fields_set:
+            setattr(e, f, getattr(body, f))
     db.add(AuditLog(actor_user_id=user.id, action="UPDATE", entity_type="establishment", entity_id=e.id,
                     before_data=before, after_data=body.model_dump(mode="json")))
     db.commit()

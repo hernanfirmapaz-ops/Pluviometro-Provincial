@@ -4,6 +4,7 @@ name: Importación diaria REM San Luis
 on:
   schedule:
     - cron: "17 10 * * *"   # 07:17 en San Luis
+    - cron: "23 12 * * *"   # 09:23 en San Luis: ya cerró la lectura de 9 a 9 → avisos "llovió cerca"
     - cron: "47 22 * * *"   # 19:47 en San Luis (refresco de la tarde)
   workflow_dispatch:
     inputs:
@@ -26,3 +27,12 @@ jobs:
           curl -fsS --retry 4 --retry-delay 20 --max-time 240 -X POST \
             -H "X-Import-Token: $IMPORT_TOKEN" "$API_URL/api/v1/admin/rem/import?days=$DAYS" | tee r.json
           python3 -c "import json;r=json.load(open('r.json'));print(f\"OK {r['stations_ok']} · fallas {r['stations_failed']} · nuevas {r['rows_new']} · corregidas {r['rows_changed']} · descartadas {r['rows_discarded']}\");exit(1 if r['stations_ok']==0 else 0)"
+      - name: Avisos "llovió cerca tuyo"
+        if: always()
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          IMPORT_TOKEN: ${{ secrets.IMPORT_TOKEN }}
+        run: |
+          [ -n "$API_URL" ] && [ -n "$IMPORT_TOKEN" ] || exit 0
+          curl -fsS --retry 3 --retry-delay 20 --max-time 240 -X POST -H "X-Import-Token: $IMPORT_TOKEN" \
+            "$API_URL/api/v1/admin/alerts/run" && echo

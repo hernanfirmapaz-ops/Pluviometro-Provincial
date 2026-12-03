@@ -73,3 +73,20 @@ async function backgroundSync() {
 }
 
 sw.addEventListener("sync", (e: any) => { if (e.tag === SYNC_TAG) e.waitUntil(backgroundSync()); });
+
+// Avisos "llovió cerca tuyo" (D57): el servidor manda {title, body, url}; al tocarlo se abre la app en Cargar.
+sw.addEventListener("push", (e: any) => {
+  let d: { title?: string; body?: string; url?: string } = {};
+  try { d = e.data?.json() ?? {}; } catch { d = { body: e.data?.text() }; }
+  e.waitUntil(sw.registration.showNotification(d.title || "Pluviómetro San Luis", {
+    body: d.body || "Llovió cerca de tu campo. ¿Cuánto llovió?", icon: "/icon-192.png", badge: "/icon-192.png",
+    tag: "lluvia-cerca", data: { url: d.url || "/" } }));
+});
+sw.addEventListener("notificationclick", (e: any) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || "/", sw.location.origin).href;
+  e.waitUntil(sw.clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws: any[]) => {
+    const w = ws.find((c) => c.url.startsWith(sw.location.origin));
+    return w ? w.focus().then(() => w.navigate?.(url)) : sw.clients.openWindow(url);
+  }));
+});

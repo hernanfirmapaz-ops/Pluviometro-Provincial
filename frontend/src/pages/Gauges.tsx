@@ -1,5 +1,6 @@
 import { instrumentLabel, INSTRUMENTS } from "../lib/reading";
 import { Spinner } from "../components/Loading";
+import { byClient, hasClients } from "../lib/clients";
 import { FormEvent, useEffect, useState } from "react";
 import MapPicker, { Pos } from "../components/MapPicker";
 import { api, Gauge, isNetworkError } from "../lib/api";
@@ -10,7 +11,14 @@ const SRC: Record<string, string> = { GPS: "GPS", MAP: "marcado en mapa", MANUAL
 export default function Gauges({ online, onNew }: { online: boolean; onNew: () => void }) {
   const [list, setList] = useState<Gauge[] | null>(null);
   const [editing, setEditing] = useState<Gauge | null>(null);
+  const [filter, setFilter] = useState<string>("");
   const load = () => api.gauges().then(({ list }) => setList(list)).catch(() => setList([]));
+  async function setClient(g: Gauge) {
+    const v = window.prompt?.(`Productor / cliente de "${g.establishment_name}" (vale para todos sus puntos). Dejalo vacío para quitarlo:`, g.client_name ?? "");
+    if (v === null || v === undefined) return;
+    try { await api.updateEstablishment(g.establishment_id, g.establishment_name, v.trim() || null); load(); }
+    catch (err) { alert(isNetworkError(err) ? "Necesita conexión." : err instanceof Error ? err.message : "Error."); }
+  }
   useEffect(() => { load(); }, []);
 
   if (editing) return <EditGauge g={editing} onDone={() => { setEditing(null); load(); }} />;
@@ -19,9 +27,18 @@ export default function Gauges({ online, onNew }: { online: boolean; onNew: () =
       <div className="row between"><h1>Pluviómetros</h1>
         <button onClick={onNew} disabled={!online}>+ Agregar</button></div>
       {!online && <p className="warn">Sin conexión: podés ver la lista, pero agregar o editar necesita señal.</p>}
-      {list === null ? <Spinner /> : !list.length ? <p>No tenés puntos de medición todavía.</p> : (
+      {list && hasClients(list) && (
+        <div className="chips" role="group" aria-label="Filtrar por cliente">
+          <button className={"chip" + (filter === "" ? " on" : "")} aria-pressed={filter === ""} onClick={() => setFilter("")}>Todos</button>
+          {byClient(list).map((grp) => <button key={grp.client} className={"chip" + (filter === grp.client ? " on" : "")}
+            aria-pressed={filter === grp.client} onClick={() => setFilter(grp.client)}>{grp.client} ({grp.gauges.length})</button>)}
+        </div>)}
+      {list === null ? <Spinner /> : !list.length ? <p>No tenés puntos de medición todavía.</p> : byClient(list)
+        .filter((grp) => !filter || grp.client === filter).map((grp) => (
+        <section key={grp.client} aria-label={grp.client}>
+          {hasClients(list) && <h2 className="clienth">👤 {grp.client}</h2>}
         <div className="glist">
-          {list.map((g) => (
+          {grp.gauges.map((g) => (
             <article key={g.id} className="card gcard">
               <div className="row between">
                 <div><h2>{g.name} <span className="mut">· {g.code}</span></h2>
@@ -33,9 +50,10 @@ export default function Gauges({ online, onNew }: { online: boolean; onNew: () =
                 {g.location_accuracy_m != null ? ` ±${g.location_accuracy_m} m` : ""}</p>
               {g.notes && <p>{g.notes}</p>}
               {g.warnings.map((w) => <p key={w} className="warn">⚠ {w}</p>)}
-              <div className="row"><button className="sec" onClick={() => setEditing(g)} disabled={!online}>Editar o mover</button></div>
+              <div className="row"><button className="sec" onClick={() => setEditing(g)} disabled={!online}>Editar o mover</button>
+                <button className="link" disabled={!online} onClick={() => setClient(g)}>{g.client_name ? "Cambiar cliente" : "Asignar cliente"}</button></div>
             </article>))}
-        </div>)}
+        </div></section>))}
     </main>
   );
 }

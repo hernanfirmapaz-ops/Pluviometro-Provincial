@@ -54,6 +54,7 @@ class Establishment(Base):
     owner_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String(160))
     description: Mapped[str | None] = mapped_column(Text)
+    client_name: Mapped[str | None] = mapped_column(String(160))   # productor/cliente, para agrónomos (D55)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     gauges: Mapped[list["Gauge"]] = relationship(back_populates="establishment")
@@ -204,3 +205,41 @@ class ExternalImportRun(Base):
     rows_changed: Mapped[int] = mapped_column(Integer, default=0)
     rows_discarded: Mapped[int] = mapped_column(Integer, default=0)
     detail: Mapped[dict | None] = mapped_column(JSON)
+
+
+class WeatherEvent(Base):
+    """Granizo, helada o viento fuerte en un punto de medición y un día (D54)."""
+    __tablename__ = "weather_events"
+    __table_args__ = (UniqueConstraint("gauge_id", "observation_date", "kind", name="uq_event_gauge_day_kind"),)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    gauge_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("gauges.id"), index=True)
+    observation_date: Mapped[date] = mapped_column(Date, index=True)
+    kind: Mapped[str] = mapped_column(String(10))          # HAIL | FROST | WIND
+    intensity: Mapped[str] = mapped_column(String(10))     # LEVE | MODERADO | FUERTE
+    comment: Mapped[str | None] = mapped_column(Text)
+    recorded_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class PushSubscription(Base):
+    """Suscripción Web Push de un navegador (D57). Un usuario puede tener varios celulares."""
+    __tablename__ = "push_subscriptions"
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    endpoint: Mapped[str] = mapped_column(Text, unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class PushSent(Base):
+    """Avisos enviados: uno por punto de medición y día como máximo (D57)."""
+    __tablename__ = "push_sent"
+    __table_args__ = (UniqueConstraint("gauge_id", "observation_date", "kind", name="uq_push_gauge_day_kind"),)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    gauge_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("gauges.id"), index=True)
+    observation_date: Mapped[date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(20))           # RAIN_NEARBY
+    detail: Mapped[dict | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
